@@ -1,16 +1,22 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MessagePattern } from '@nestjs/microservices';
+import {
+  CurrentActor,
+  GatewayInput,
+  RequestId,
+} from '@lib-infrastructure/gateway-rpc/worker';
+import type { Actor } from '../../application/security/actor';
 import { AssignUserRoleCommand } from '../../application/commands/role.commands';
 import { GetUserAccessQuery } from '../../application/queries/access.queries';
 import { GetUserRoleQuery } from '../../application/queries/role.queries';
 import { audited } from './audit';
-import type { GatewayRequest } from './contracts/gateway.contracts';
-import { actorOf } from './dto/actor.mapper';
-import { parseInput } from './dto/parse-input';
-import { AssignRoleDto, UserIdParamDto } from './dto/user-role.dto';
+import {
+  AssignUserRoleInput,
+  GetUserAccessInput,
+  GetUserRoleInput,
+} from './dto/inputs';
 import { AuthorizationErrorFilter } from './filters/authorization-error.filter';
-
 @Controller()
 @UseFilters(AuthorizationErrorFilter)
 export class UserRoleController {
@@ -19,41 +25,59 @@ export class UserRoleController {
     private readonly commands: CommandBus,
     private readonly queries: QueryBus,
   ) {}
-
-  private id(req: GatewayRequest) {
-    return parseInput(UserIdParamDto, req.params).id;
-  }
-
   @MessagePattern('authorization.users.getRole')
-  getRole(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.queries.execute(
-        new GetUserRoleQuery({ userId: this.id(req) }, actorOf(req)),
-      ),
+  getRole(
+    @GatewayInput(GetUserRoleInput) input: GetUserRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.users.getRole',
+      input.id,
+      () =>
+        this.queries.execute(new GetUserRoleQuery({ userId: input.id }, actor)),
     );
   }
-
   @MessagePattern('authorization.users.assignRole')
-  assignRole(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new AssignUserRoleCommand(
-          {
-            userId: this.id(req),
-            roleKey: parseInput(AssignRoleDto, req.body).roleKey,
-          },
-          actorOf(req),
+  assignRole(
+    @GatewayInput(AssignUserRoleInput) input: AssignUserRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.users.assignRole',
+      input.id,
+      () =>
+        this.commands.execute(
+          new AssignUserRoleCommand(
+            { userId: input.id, roleKey: input.roleKey },
+            actor,
+          ),
         ),
-      ),
     );
   }
-
   @MessagePattern('authorization.users.getAccess')
-  getAccess(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.queries.execute(
-        new GetUserAccessQuery({ userId: this.id(req) }, actorOf(req)),
-      ),
+  getAccess(
+    @GatewayInput(GetUserAccessInput) input: GetUserAccessInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.users.getAccess',
+      input.id,
+      () =>
+        this.queries.execute(
+          new GetUserAccessQuery({ userId: input.id }, actor),
+        ),
     );
   }
 }

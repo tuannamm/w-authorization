@@ -128,3 +128,17 @@ describe('dependency boundary regression checks', () => {
     ).toEqual(['../application/ports/port']);
   });
 });
+
+describe('gateway RPC boundary', () => {
+  it('restricts gateway-rpc imports to presentation', () => {
+    for (const file of files(src)) {
+      if (file.includes(`${path.sep}presentation${path.sep}`)) continue;
+      expect({
+        file: path.relative(src, file),
+        imports: dependencies(readFileSync(file, 'utf8')).filter((name) =>
+          name.startsWith('@lib-infrastructure/gateway-rpc'),
+        ),
+      }).toEqual({ file: path.relative(src, file), imports: [] });
+    }
+  });
+});

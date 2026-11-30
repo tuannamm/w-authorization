@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthorizationGatewayRpcModule } from './presentation/tcp/gateway-rpc.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { HealthModule, ServiceDiscoveryModule } from '@lib-infrastructure/core';
@@ -35,6 +36,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
 
 @Module({
   imports: [
+    AuthorizationGatewayRpcModule,
     CqrsModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
     DatabaseModule,

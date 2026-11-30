@@ -19,6 +19,7 @@
   "dependencies": {
     "@lib-infrastructure/core": "^0.0.1",
     "@lib-infrastructure/database": "^0.0.1",
+    "@lib-infrastructure/gateway-rpc": "^0.0.1",
     "@lib-infrastructure/keycloak": "^0.0.1",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
@@ -55,9 +56,24 @@
   },
   "nx": {
     "targets": {
-      "test:mongo": { "dependsOn": ["build"], "cache": false },
-      "test:cov": { "dependsOn": ["^build"], "cache": false },
-      "test:watch": { "dependsOn": ["^build"], "cache": false }
+      "test:mongo": {
+        "dependsOn": [
+          "build"
+        ],
+        "cache": false
+      },
+      "test:cov": {
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false
+      },
+      "test:watch": {
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false
+      }
     }
   }
 }

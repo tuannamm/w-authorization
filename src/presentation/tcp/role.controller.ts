@@ -1,21 +1,26 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MessagePattern } from '@nestjs/microservices';
+import {
+  CurrentActor,
+  GatewayInput,
+  NoInput,
+  RequestId,
+} from '@lib-infrastructure/gateway-rpc/worker';
+import type { Actor } from '../../application/security/actor';
 import * as Commands from '../../application/commands/role.commands';
 import * as Queries from '../../application/queries/role.queries';
 import { audited } from './audit';
-import type { GatewayRequest } from './contracts/gateway.contracts';
-import { actorOf } from './dto/actor.mapper';
-import { parseInput } from './dto/parse-input';
 import {
-  CreateRoleDto,
-  ListRoleUsersQueryDto,
-  RoleKeyParamDto,
-  RolePermissionsDto,
-  UpdateRoleDto,
-} from './dto/role.dto';
+  AddRolePermissionsInput,
+  CreateRoleInput,
+  DeleteRoleInput,
+  GetRoleInput,
+  ListRoleUsersInput,
+  RemoveRolePermissionsInput,
+  UpdateRoleInput,
+} from './dto/inputs';
 import { AuthorizationErrorFilter } from './filters/authorization-error.filter';
-
 @Controller()
 @UseFilters(AuthorizationErrorFilter)
 export class RoleController {
@@ -24,108 +29,155 @@ export class RoleController {
     private readonly commands: CommandBus,
     private readonly queries: QueryBus,
   ) {}
-
-  private key(req: GatewayRequest) {
-    return parseInput(RoleKeyParamDto, req.params).key;
-  }
-
   @MessagePattern('authorization.roles.list')
-  list(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.queries.execute(new Queries.ListRolesQuery(actorOf(req))),
+  @NoInput()
+  list(
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.list',
+      undefined,
+      () => this.queries.execute(new Queries.ListRolesQuery(actor)),
     );
   }
-
   @MessagePattern('authorization.roles.get')
-  get(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.queries.execute(
-        new Queries.GetRoleQuery({ key: this.key(req) }, actorOf(req)),
-      ),
+  get(
+    @GatewayInput(GetRoleInput) input: GetRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.get',
+      input.key,
+      () =>
+        this.queries.execute(
+          new Queries.GetRoleQuery({ key: input.key }, actor),
+        ),
     );
   }
-
   @MessagePattern('authorization.roles.listUsers')
-  listUsers(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () => {
-      const { page, limit } = parseInput(
-        ListRoleUsersQueryDto,
-        req.query ?? {},
-      );
-      return this.queries.execute(
-        new Queries.ListRoleUsersQuery(
-          { key: this.key(req), page, limit },
-          actorOf(req),
+  listUsers(
+    @GatewayInput(ListRoleUsersInput) input: ListRoleUsersInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.listUsers',
+      input.key,
+      () =>
+        this.queries.execute(
+          new Queries.ListRoleUsersQuery(
+            { key: input.key, page: input.page, limit: input.limit },
+            actor,
+          ),
         ),
-      );
-    });
+    );
   }
-
   @MessagePattern('authorization.roles.create')
-  create(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new Commands.CreateRoleCommand(
-          { ...parseInput(CreateRoleDto, req.body) },
-          actorOf(req),
+  create(
+    @GatewayInput(CreateRoleInput) input: CreateRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.create',
+      input.key,
+      () =>
+        this.commands.execute(
+          new Commands.CreateRoleCommand({ ...input }, actor),
         ),
-      ),
     );
   }
-
   @MessagePattern('authorization.roles.update')
-  update(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new Commands.UpdateRoleCommand(
-          {
-            key: this.key(req),
-            patch: { ...parseInput(UpdateRoleDto, req.body) },
-          },
-          actorOf(req),
+  update(
+    @GatewayInput(UpdateRoleInput) input: UpdateRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    const { key, ...patch } = input;
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.update',
+      key,
+      () =>
+        this.commands.execute(
+          new Commands.UpdateRoleCommand({ key, patch }, actor),
         ),
-      ),
     );
   }
-
   @MessagePattern('authorization.roles.delete')
-  delete(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new Commands.DeleteRoleCommand({ key: this.key(req) }, actorOf(req)),
-      ),
+  delete(
+    @GatewayInput(DeleteRoleInput) input: DeleteRoleInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.delete',
+      input.key,
+      () =>
+        this.commands.execute(
+          new Commands.DeleteRoleCommand({ key: input.key }, actor),
+        ),
     );
   }
-
   @MessagePattern('authorization.roles.addPermissions')
-  addPermissions(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new Commands.AddRolePermissionsCommand(
-          {
-            key: this.key(req),
-            permissionKeys: parseInput(RolePermissionsDto, req.body)
-              .permissionKeys,
-          },
-          actorOf(req),
+  addPermissions(
+    @GatewayInput(AddRolePermissionsInput) input: AddRolePermissionsInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.addPermissions',
+      input.key,
+      () =>
+        this.commands.execute(
+          new Commands.AddRolePermissionsCommand(
+            { key: input.key, permissionKeys: input.permissionKeys },
+            actor,
+          ),
         ),
-      ),
     );
   }
-
   @MessagePattern('authorization.roles.removePermissions')
-  removePermissions(@Payload() req: GatewayRequest) {
-    return audited(this.logger, req, () =>
-      this.commands.execute(
-        new Commands.RemoveRolePermissionsCommand(
-          {
-            key: this.key(req),
-            permissionKeys: parseInput(RolePermissionsDto, req.body)
-              .permissionKeys,
-          },
-          actorOf(req),
+  removePermissions(
+    @GatewayInput(RemoveRolePermissionsInput) input: RemoveRolePermissionsInput,
+    @CurrentActor() actor: Actor,
+    @RequestId() requestId: string | undefined,
+  ) {
+    return audited(
+      this.logger,
+      actor,
+      requestId,
+      'authorization.roles.removePermissions',
+      input.key,
+      () =>
+        this.commands.execute(
+          new Commands.RemoveRolePermissionsCommand(
+            { key: input.key, permissionKeys: input.permissionKeys },
+            actor,
+          ),
         ),
-      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import { Logger, type ArgumentsHost } from '@nestjs/common';
+import { type ArgumentsHost } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { DatabaseError } from '@lib-infrastructure/database';
 import {
@@ -51,24 +51,21 @@ describe('authorization RPC errors', () => {
   });
 
   it('maps storage failures to 503 and hides unknown errors', () => {
-    expect(rpcError(new DatabaseError()).statusCode).toBe(503);
-    expect(rpcError(new Error('secret connection string'))).toEqual({
-      statusCode: 500,
-      code: 'INTERNAL_ERROR',
-      message: 'Internal authorization service error',
-    });
+    expect(rpcError(new DatabaseError())?.statusCode).toBe(503);
+    expect(rpcError(new Error('secret connection string'))).toBeUndefined();
   });
 
   it('the filter rethrows the GatewayRpcError and logs without the body', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
     const host = {
       switchToRpc: () => ({
         getData: () => ({
-          meta: { requestId: 'r1', operationId: 'authorization.roles.get' },
+          requestId: 'r1',
           user: { sub: 'u1' },
-          params: { key: 'qa' },
+          key: 'qa',
           body: { password: 'secret' },
         }),
+        getContext: () => ({ getPattern: () => 'authorization.roles.get' }),
       }),
     } as unknown as ArgumentsHost;
     await expect(
@@ -80,7 +77,7 @@ describe('authorization RPC errors', () => {
       ),
     ).rejects.toMatchObject({ statusCode: 404, code: 'ROLE_NOT_FOUND' });
     const line = String(warn.mock.calls[0][0]);
-    expect(line).toContain('"target":"qa"');
+    expect(line).toContain('"requestId":"r1"');
     expect(line).not.toContain('secret');
   });
 });

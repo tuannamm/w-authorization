@@ -1,5 +1,6 @@
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { Logger } from '@nestjs/common';
+import { parseGatewayInput } from '@lib-infrastructure/gateway-rpc/worker';
 import { AssignUserRoleCommand } from '../../application/commands/role.commands';
 import {
   GetMyAccessQuery,
@@ -7,100 +8,72 @@ import {
 } from '../../application/queries/access.queries';
 import { ListRoleUsersQuery } from '../../application/queries/role.queries';
 import { AccessController } from './access.controller';
-import type { GatewayRequest } from './contracts/gateway.contracts';
+import {
+  AssignUserRoleInput,
+  ListRoleUsersInput,
+  ResolveAccessInput,
+} from './dto/inputs';
 import { RoleController } from './role.controller';
 import { UserRoleController } from './user-role.controller';
-
-const user = { sub: 'admin-1', iss: 'issuer' };
-const req = (over: Partial<GatewayRequest>): GatewayRequest => ({
-  params: {},
-  query: {},
-  meta: { requestId: 'r', operationId: 'op', project: 'p' },
-  ...over,
-});
-
+const actor = { userId: 'admin-1', issuer: 'issuer' };
+const bus = () => ({ execute: jest.fn().mockResolvedValue('ok') });
 describe('TCP controllers', () => {
   beforeEach(() => jest.spyOn(Logger.prototype, 'log').mockImplementation());
-  const bus = () => ({ execute: jest.fn().mockResolvedValue('ok') });
-
-  it('access.resolve reads params.id and needs no actor', async () => {
+  it('resolves flat id without an actor', async () => {
     const queries = bus();
-    const controller = new AccessController(queries as unknown as QueryBus);
-    await controller.resolve(req({ params: { id: 'u1' } }));
+    await new AccessController(queries as unknown as QueryBus).resolve(
+      parseGatewayInput(ResolveAccessInput, { id: 'u1', requestId: 'r' }),
+    );
     expect(queries.execute).toHaveBeenCalledWith(new ResolveAccessQuery('u1'));
+    expect(() =>
+      parseGatewayInput(ResolveAccessInput, { params: { id: 'u1' } }),
+    ).toThrow();
   });
-
-  it('access.resolve rejects a missing id', () => {
-    const controller = new AccessController(bus() as unknown as QueryBus);
-    expect(() => controller.resolve(req({}))).toThrow();
-  });
-
-  it('me.access builds the actor from the gateway user', async () => {
+  it('passes the actor to my access', async () => {
     const queries = bus();
     await new AccessController(queries as unknown as QueryBus).myAccess(
-      req({ user }),
+      actor,
+      'r',
     );
-    expect(queries.execute).toHaveBeenCalledWith(
-      new GetMyAccessQuery({ userId: 'admin-1', issuer: 'issuer' }),
-    );
+    expect(queries.execute).toHaveBeenCalledWith(new GetMyAccessQuery(actor));
   });
-
-  it('me.access without a user is UNAUTHENTICATED', async () => {
-    const controller = new AccessController(bus() as unknown as QueryBus);
-    await expect(controller.myAccess(req({}))).rejects.toThrow(
-      expect.objectContaining({ code: 'UNAUTHENTICATED' }),
-    );
-  });
-
-  it('roles.listUsers parses page/limit from the query string', async () => {
+  it('passes pagination and path to list users', async () => {
     const queries = bus();
-    const controller = new RoleController(
+    await new RoleController(
       bus() as unknown as CommandBus,
       queries as unknown as QueryBus,
-    );
-    await controller.listUsers(
-      req({ user, params: { key: 'qa' }, query: { page: '2', limit: '5' } }),
+    ).listUsers(
+      parseGatewayInput(ListRoleUsersInput, {
+        key: 'qa',
+        page: '2',
+        limit: '5',
+      }),
+      actor,
+      'r',
     );
     expect(queries.execute).toHaveBeenCalledWith(
-      new ListRoleUsersQuery(
-        { key: 'qa', page: 2, limit: 5 },
-        { userId: 'admin-1', issuer: 'issuer' },
-      ),
+      new ListRoleUsersQuery({ key: 'qa', page: 2, limit: 5 }, actor),
     );
   });
-
-  it('users.assignRole combines path id and body roleKey', async () => {
+  it('passes flat id and role to assignment', async () => {
     const commands = bus();
-    const controller = new UserRoleController(
+    await new UserRoleController(
       commands as unknown as CommandBus,
       bus() as unknown as QueryBus,
-    );
-    await controller.assignRole(
-      req({ user, params: { id: 'u9' }, body: { roleKey: 'qa' } }),
+    ).assignRole(
+      parseGatewayInput(AssignUserRoleInput, { id: 'u9', roleKey: 'qa' }),
+      actor,
+      'r',
     );
     expect(commands.execute).toHaveBeenCalledWith(
-      new AssignUserRoleCommand(
-        { userId: 'u9', roleKey: 'qa' },
-        { userId: 'admin-1', issuer: 'issuer' },
-      ),
+      new AssignUserRoleCommand({ userId: 'u9', roleKey: 'qa' }, actor),
     );
-  });
-
-  it('rejects an unknown body field instead of passing it on', async () => {
-    const commands = bus();
-    const controller = new UserRoleController(
-      commands as unknown as CommandBus,
-      bus() as unknown as QueryBus,
-    );
-    await expect(
-      controller.assignRole(
-        req({
-          user,
-          params: { id: 'u9' },
-          body: { roleKey: 'qa', userId: 'x' },
-        }),
-      ),
-    ).rejects.toThrow(expect.objectContaining({ code: 'VALIDATION_ERROR' }));
-    expect(commands.execute).not.toHaveBeenCalled();
+    expect(() =>
+      parseGatewayInput(AssignUserRoleInput, {
+        id: 'u9',
+        roleKey: 'qa',
+        userId: 'x',
+      }),
+    ).toThrow();
   });
 });
