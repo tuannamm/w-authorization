@@ -21,6 +21,9 @@ const { PermissionRepository } = require(
 const { UserRoleRepository } = require(
   `${dist}infrastructure/persistence/mongoose/user-role/user-role.repository.js`,
 );
+const { SeedGrantRepository } = require(
+  `${dist}infrastructure/persistence/mongoose/seed-grant/seed-grant.repository.js`,
+);
 const { RbacSeeder } = require(`${dist}bootstrap/rbac.seeder.js`);
 const { SEED_ROLES } = require(`${dist}domain/catalog/default-roles.js`);
 const { PERMISSION_CATALOG } = require(
@@ -45,6 +48,7 @@ async function withDatabase(run) {
         RoleRepository,
         PermissionRepository,
         UserRoleRepository,
+        SeedGrantRepository,
       ]),
     ],
   })(TestModule);
@@ -57,6 +61,7 @@ async function withDatabase(run) {
       roles: app.get(RoleRepository),
       permissions: app.get(PermissionRepository),
       userRoles: app.get(UserRoleRepository),
+      seedGrants: app.get(SeedGrantRepository),
     });
   } finally {
     await app.get(getDatabaseConnectionToken()).dropDatabase();
@@ -200,9 +205,9 @@ test('permissions: sync upserts the catalog and reports removed keys', async () 
 });
 
 test('seeder: concurrent replicas converge; dead catalog keys are pruned from roles', async () => {
-  await withDatabase(async ({ roles, permissions, userRoles }) => {
+  await withDatabase(async ({ roles, permissions, userRoles, seedGrants }) => {
     const seeder = () =>
-      new RbacSeeder(permissions, roles, userRoles, 'kc-admin');
+      new RbacSeeder(permissions, roles, userRoles, seedGrants, 'kc-admin');
     await Promise.all(Array.from({ length: 5 }, () => seeder().seed()));
     assert.deepEqual(
       (await roles.list()).map((r) => r.key),
@@ -220,6 +225,54 @@ test('seeder: concurrent replicas converge; dead catalog keys are pruned from ro
     assert.deepEqual((await roles.findByKey('member')).permissionKeys, [
       'users:read',
     ]);
+  });
+});
+
+test('seed grant: existing role gets keys once, admin removal survives, concurrent boot applies once', async () => {
+  await withDatabase(async ({ roles, permissions, userRoles, seedGrants }) => {
+    // senior-manager as it was before the resource permissions existed
+    await roles.insertIfMissing({
+      key: 'senior-manager',
+      name: 'Senior Manager',
+      kind: 'default',
+      permissionKeys: ['users:read'],
+    });
+    const seeder = () =>
+      new RbacSeeder(permissions, roles, userRoles, seedGrants);
+    await Promise.all(Array.from({ length: 5 }, () => seeder().seed()));
+    const keys = (await roles.findByKey('senior-manager')).permissionKeys;
+    assert.deepEqual(keys.sort(), [
+      'projects:create',
+      'projects:manage-all',
+      'projects:read-all',
+      'timesheets:approve',
+      'timesheets:read-all',
+      'users:read',
+    ]);
+    assert.equal(
+      await seedGrants.isApplied('2026-11-resource-permissions'),
+      true,
+    );
+    assert.equal(
+      await seedGrants.record('2026-11-resource-permissions'),
+      false,
+    );
+
+    await roles.removePermissions('senior-manager', ['projects:create']);
+    await seeder().seed();
+    assert.ok(
+      !(await roles.findByKey('senior-manager')).permissionKeys.includes(
+        'projects:create',
+      ),
+    );
+
+    // two concurrent recorders: exactly one wins
+    const wins = await Promise.all([
+      seedGrants.record('tmp'),
+      seedGrants.record('tmp'),
+    ]);
+    assert.equal(wins.filter(Boolean).length, 1);
+    assert.equal(await seedGrants.isApplied('tmp'), true);
   });
 });
 

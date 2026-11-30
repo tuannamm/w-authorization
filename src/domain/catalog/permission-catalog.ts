@@ -14,6 +14,23 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   },
   { key: 'roles:assign', description: 'Assign a role to a user' },
   { key: 'permissions:read', description: 'View the permission catalog' },
+  // Resource management (w-resource-management); enforced only at the gateway.
+  { key: 'projects:create', description: 'Create projects' },
+  {
+    key: 'projects:read-all',
+    description: 'View every project, its members, tasks and time entries',
+  },
+  {
+    key: 'projects:manage-all',
+    description:
+      'Manage any project: update, archive/restore, set PM, members, tasks',
+  },
+  { key: 'projects:delete', description: 'Delete archived projects' },
+  { key: 'timesheets:read-all', description: 'View every timesheet' },
+  {
+    key: 'timesheets:approve',
+    description: 'Approve, reject and reopen timesheets of other users',
+  },
 ];
 
 export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(

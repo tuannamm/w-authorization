@@ -11,6 +11,7 @@ import type {
   DirectoryUser,
   UserDirectoryPort,
 } from '../ports/user-directory.port';
+import type { SeedGrantRepositoryPort } from '../ports/seed-grant-repository.port';
 import type { PermissionRepositoryPort } from '../ports/permission-repository.port';
 import { AccessResolver } from '../security/access-resolver';
 import { AuthorizationGuard } from '../security/authorization.guard';
@@ -149,12 +150,25 @@ export class FakePermissions implements PermissionRepositoryPort {
   }
 }
 
+export class FakeSeedGrants implements SeedGrantRepositoryPort {
+  readonly applied = new Set<string>();
+  async isApplied(id: string) {
+    return this.applied.has(id);
+  }
+  async record(id: string) {
+    if (this.applied.has(id)) return false;
+    this.applied.add(id);
+    return true;
+  }
+}
+
 /** Seeded world: admin / senior-manager / member roles, `root` is admin. */
 export function makeWorld() {
   const roles = new FakeRoles();
   const userRoles = new FakeUserRoles();
   const directory = new FakeDirectory();
   const permissions = new FakePermissions();
+  const seedGrants = new FakeSeedGrants();
   permissions.stored = [...PERMISSION_CATALOG];
   for (const seed of SEED_ROLES)
     roles.roles.set(seed.key, { ...seed, createdAt: NOW, updatedAt: NOW });
@@ -168,5 +182,14 @@ export function makeWorld() {
   const access = new AccessResolver(directory, roles, userRoles);
   const guard = new AuthorizationGuard(ISSUER, access);
   const root = { userId: 'root', issuer: ISSUER };
-  return { roles, userRoles, directory, permissions, access, guard, root };
+  return {
+    roles,
+    userRoles,
+    directory,
+    permissions,
+    seedGrants,
+    access,
+    guard,
+    root,
+  };
 }

@@ -1,9 +1,19 @@
 import { makeWorld } from '../application/testing/fakes';
+import {
+  SEED_GRANTS,
+  SENIOR_MANAGER_RESOURCE_KEYS,
+} from '../domain/catalog/default-roles';
 import { PERMISSION_CATALOG } from '../domain/catalog/permission-catalog';
 import { RbacSeeder } from './rbac.seeder';
 
 function seeder(w: ReturnType<typeof makeWorld>, bootstrapAdmin?: string) {
-  return new RbacSeeder(w.permissions, w.roles, w.userRoles, bootstrapAdmin);
+  return new RbacSeeder(
+    w.permissions,
+    w.roles,
+    w.userRoles,
+    w.seedGrants,
+    bootstrapAdmin,
+  );
 }
 
 describe('RbacSeeder', () => {
@@ -12,6 +22,7 @@ describe('RbacSeeder', () => {
     w.roles.roles.clear();
     w.userRoles.assignments.clear();
     w.permissions.stored = [];
+    w.seedGrants.applied.clear();
     return w;
   };
 
@@ -74,5 +85,101 @@ describe('RbacSeeder', () => {
     const w = empty();
     await seeder(w, '  ').seed();
     expect(w.userRoles.assignments.size).toBe(0);
+  });
+
+  describe('resource permission seed grant', () => {
+    const grant = SEED_GRANTS[0];
+    // A senior-manager created before the resource permissions existed.
+    const legacy = async () => {
+      const w = empty();
+      await w.roles.insertIfMissing({
+        key: 'senior-manager',
+        name: 'Senior Manager',
+        kind: 'default',
+        permissionKeys: ['users:read', 'roles:read', 'permissions:read'],
+      });
+      return w;
+    };
+
+    it('gives a fresh senior-manager the resource keys and records the grant', async () => {
+      const w = empty();
+      await seeder(w).seed();
+      expect(w.roles.roles.get('senior-manager')?.permissionKeys).toEqual(
+        expect.arrayContaining([...SENIOR_MANAGER_RESOURCE_KEYS]),
+      );
+      expect(w.roles.roles.get('member')?.permissionKeys).toEqual([]);
+      expect(w.seedGrants.applied.has(grant.id)).toBe(true);
+    });
+
+    it('never gives senior-manager projects:delete', () => {
+      expect(SENIOR_MANAGER_RESOURCE_KEYS).not.toContain('projects:delete');
+    });
+
+    it('adds the keys to an existing role once', async () => {
+      const w = await legacy();
+      await seeder(w).seed();
+      expect(w.roles.roles.get('senior-manager')?.permissionKeys).toEqual([
+        'users:read',
+        'roles:read',
+        'permissions:read',
+        ...grant.permissionKeys,
+      ]);
+    });
+
+    it('keeps an admin removal across restarts', async () => {
+      const w = await legacy();
+      await seeder(w).seed();
+      await w.roles.removePermissions('senior-manager', ['projects:create']);
+      await seeder(w).seed();
+      await seeder(w).seed();
+      expect(w.roles.roles.get('senior-manager')?.permissionKeys).not.toContain(
+        'projects:create',
+      );
+    });
+
+    it('replicas booting together write a single record and converge', async () => {
+      const w = await legacy();
+      const record = jest.spyOn(w.seedGrants, 'record');
+      await Promise.all([seeder(w).seed(), seeder(w).seed(), seeder(w).seed()]);
+      expect(w.seedGrants.applied.size).toBe(1);
+      expect(record.mock.results.length).toBeGreaterThanOrEqual(1);
+      expect(
+        w.roles.roles.get('senior-manager')?.permissionKeys.sort(),
+      ).toEqual(
+        [
+          'users:read',
+          'roles:read',
+          'permissions:read',
+          ...grant.permissionKeys,
+        ].sort(),
+      );
+    });
+
+    it('a crash between apply and record re-applies at the next boot', async () => {
+      const w = await legacy();
+      jest
+        .spyOn(w.seedGrants, 'record')
+        .mockRejectedValueOnce(new Error('crashed'));
+      await expect(seeder(w).seed()).rejects.toThrow('crashed');
+      expect(w.seedGrants.applied.has(grant.id)).toBe(false);
+      // keys were applied but not recorded; the next boot applies again, harmlessly
+      await seeder(w).seed();
+      expect(w.seedGrants.applied.has(grant.id)).toBe(true);
+      const keys = w.roles.roles.get('senior-manager')?.permissionKeys ?? [];
+      expect(keys.filter((k) => k === 'timesheets:approve')).toHaveLength(1);
+    });
+
+    it('does not apply when applying itself fails, and retries next boot', async () => {
+      const w = await legacy();
+      jest
+        .spyOn(w.roles, 'addPermissions')
+        .mockRejectedValueOnce(new Error('db down'));
+      await expect(seeder(w).seed()).rejects.toThrow('db down');
+      expect(w.seedGrants.applied.has(grant.id)).toBe(false);
+      await seeder(w).seed();
+      expect(w.roles.roles.get('senior-manager')?.permissionKeys).toContain(
+        'timesheets:approve',
+      );
+    });
   });
 });

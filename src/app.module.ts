@@ -18,12 +18,14 @@ import { RbacSeeder } from './bootstrap/rbac.seeder';
 import {
   PERMISSION_REPOSITORY,
   ROLE_REPOSITORY,
+  SEED_GRANT_REPOSITORY,
   USER_DIRECTORY,
   USER_ROLE_REPOSITORY,
 } from './bootstrap/tokens';
 import { KeycloakUserDirectory } from './infrastructure/keycloak/keycloak-user-directory';
 import { PermissionRepository } from './infrastructure/persistence/mongoose/permission/permission.repository';
 import { RoleRepository } from './infrastructure/persistence/mongoose/role/role.repository';
+import { SeedGrantRepository } from './infrastructure/persistence/mongoose/seed-grant/seed-grant.repository';
 import { UserRoleRepository } from './infrastructure/persistence/mongoose/user-role/user-role.repository';
 import { AuthorizationCqrsHandlers } from './presentation/cqrs/authorization.handlers';
 import { AccessController } from './presentation/tcp/access.controller';
@@ -40,6 +42,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
       PermissionRepository,
       RoleRepository,
       UserRoleRepository,
+      SeedGrantRepository,
     ]),
     KeycloakModule,
     ServiceDiscoveryModule.forRoot(),
@@ -61,6 +64,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
     { provide: PERMISSION_REPOSITORY, useExisting: PermissionRepository },
     { provide: ROLE_REPOSITORY, useExisting: RoleRepository },
     { provide: USER_ROLE_REPOSITORY, useExisting: UserRoleRepository },
+    { provide: SEED_GRANT_REPOSITORY, useExisting: SeedGrantRepository },
     {
       provide: USER_DIRECTORY,
       inject: [KeycloakHttpClient],
