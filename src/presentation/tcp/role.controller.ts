@@ -1,10 +1,8 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { MessagePattern } from '@nestjs/microservices';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   CurrentActor,
-  GatewayInput,
-  NoInput,
   RequestId,
 } from '@lib-infrastructure/gateway-rpc/worker';
 import type { Actor } from '../../application/security/actor';
@@ -30,7 +28,6 @@ export class RoleController {
     private readonly queries: QueryBus,
   ) {}
   @MessagePattern('authorization.roles.list')
-  @NoInput()
   list(
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
@@ -46,7 +43,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.get')
   get(
-    @GatewayInput(GetRoleInput) input: GetRoleInput,
+    @Payload() input: GetRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -64,7 +61,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.listUsers')
   listUsers(
-    @GatewayInput(ListRoleUsersInput) input: ListRoleUsersInput,
+    @Payload() input: ListRoleUsersInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -85,7 +82,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.create')
   create(
-    @GatewayInput(CreateRoleInput) input: CreateRoleInput,
+    @Payload() input: CreateRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -103,7 +100,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.update')
   update(
-    @GatewayInput(UpdateRoleInput) input: UpdateRoleInput,
+    @Payload() input: UpdateRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -122,7 +119,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.delete')
   delete(
-    @GatewayInput(DeleteRoleInput) input: DeleteRoleInput,
+    @Payload() input: DeleteRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -140,7 +137,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.addPermissions')
   addPermissions(
-    @GatewayInput(AddRolePermissionsInput) input: AddRolePermissionsInput,
+    @Payload() input: AddRolePermissionsInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -161,7 +158,7 @@ export class RoleController {
   }
   @MessagePattern('authorization.roles.removePermissions')
   removePermissions(
-    @GatewayInput(RemoveRolePermissionsInput) input: RemoveRolePermissionsInput,
+    @Payload() input: RemoveRolePermissionsInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {

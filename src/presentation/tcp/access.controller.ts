@@ -1,10 +1,8 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
-import { MessagePattern } from '@nestjs/microservices';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   CurrentActor,
-  GatewayInput,
-  NoInput,
   RequestId,
 } from '@lib-infrastructure/gateway-rpc/worker';
 import type { Actor } from '../../application/security/actor';
@@ -21,7 +19,6 @@ export class AccessController {
   private readonly logger = new Logger('Authorization');
   constructor(private readonly queries: QueryBus) {}
   @MessagePattern('authorization.me.access')
-  @NoInput()
   myAccess(
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
@@ -36,7 +33,7 @@ export class AccessController {
     );
   }
   @MessagePattern('authorization.access.resolve')
-  resolve(@GatewayInput(ResolveAccessInput) input: ResolveAccessInput) {
+  resolve(@Payload() input: ResolveAccessInput) {
     return this.queries.execute(new ResolveAccessQuery(input.id));
   }
 }

@@ -1,9 +1,8 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { MessagePattern } from '@nestjs/microservices';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   CurrentActor,
-  GatewayInput,
   RequestId,
 } from '@lib-infrastructure/gateway-rpc/worker';
 import type { Actor } from '../../application/security/actor';
@@ -27,7 +26,7 @@ export class UserRoleController {
   ) {}
   @MessagePattern('authorization.users.getRole')
   getRole(
-    @GatewayInput(GetUserRoleInput) input: GetUserRoleInput,
+    @Payload() input: GetUserRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -43,7 +42,7 @@ export class UserRoleController {
   }
   @MessagePattern('authorization.users.assignRole')
   assignRole(
-    @GatewayInput(AssignUserRoleInput) input: AssignUserRoleInput,
+    @Payload() input: AssignUserRoleInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
@@ -64,7 +63,7 @@ export class UserRoleController {
   }
   @MessagePattern('authorization.users.getAccess')
   getAccess(
-    @GatewayInput(GetUserAccessInput) input: GetUserAccessInput,
+    @Payload() input: GetUserAccessInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {

@@ -1,10 +1,8 @@
 import { Controller, Logger, UseFilters } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
-import { MessagePattern } from '@nestjs/microservices';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   CurrentActor,
-  GatewayInput,
-  NoInput,
   RequestId,
 } from '@lib-infrastructure/gateway-rpc/worker';
 import type { Actor } from '../../application/security/actor';
@@ -21,7 +19,6 @@ export class PermissionController {
   private readonly logger = new Logger('Authorization');
   constructor(private readonly queries: QueryBus) {}
   @MessagePattern('authorization.permissions.list')
-  @NoInput()
   list(
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
@@ -37,7 +34,7 @@ export class PermissionController {
   }
   @MessagePattern('authorization.permissions.get')
   get(
-    @GatewayInput(GetPermissionInput) input: GetPermissionInput,
+    @Payload() input: GetPermissionInput,
     @CurrentActor() actor: Actor,
     @RequestId() requestId: string | undefined,
   ) {
