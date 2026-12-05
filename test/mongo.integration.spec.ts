@@ -1,33 +1,31 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { test } from '@jest/globals';
 
-// Needs MongoDB (docker compose `mongodb`) and a fresh build: `npm run build`.
-const require = createRequire(import.meta.url);
+// Uses the isolated MongoDB fixture and imports TypeScript source.
 const { Module } = require('@nestjs/common');
 const { NestFactory } = require('@nestjs/core');
 const {
   DatabaseModule,
   getDatabaseConnectionToken,
 } = require('@lib-infrastructure/database');
-const dist = '../dist/';
+const source = '../src/';
 const { RoleRepository } = require(
-  `${dist}infrastructure/persistence/mongoose/role/role.repository.js`,
+  `${source}infrastructure/persistence/mongoose/role/role.repository.ts`,
 );
 const { PermissionRepository } = require(
-  `${dist}infrastructure/persistence/mongoose/permission/permission.repository.js`,
+  `${source}infrastructure/persistence/mongoose/permission/permission.repository.ts`,
 );
 const { UserRoleRepository } = require(
-  `${dist}infrastructure/persistence/mongoose/user-role/user-role.repository.js`,
+  `${source}infrastructure/persistence/mongoose/user-role/user-role.repository.ts`,
 );
 const { SeedGrantRepository } = require(
-  `${dist}infrastructure/persistence/mongoose/seed-grant/seed-grant.repository.js`,
+  `${source}infrastructure/persistence/mongoose/seed-grant/seed-grant.repository.ts`,
 );
-const { RbacSeeder } = require(`${dist}bootstrap/rbac.seeder.js`);
-const { SEED_ROLES } = require(`${dist}domain/catalog/default-roles.js`);
+const { RbacSeeder } = require(`${source}bootstrap/rbac.seeder.ts`);
+const { SEED_ROLES } = require(`${source}domain/catalog/default-roles.ts`);
 const { PERMISSION_CATALOG } = require(
-  `${dist}domain/catalog/permission-catalog.js`,
+  `${source}domain/catalog/permission-catalog.ts`,
 );
 
 const URI =

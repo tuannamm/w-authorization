@@ -9,4 +9,4 @@ Default roles: `admin` (system, always every permission), `senior-manager`, `mem
 
 - Docs (plan, knowledge, interview questions): `knowledge-base/projects/w-authorization/documents/` at the workspace root. This repo holds code only.
 - Config: `.env.example` (TCP `PORT=4003`, health `HEALTH_PORT=9003`, MongoDB, Keycloak read-only, `BOOTSTRAP_ADMIN_USER_ID`)
-- Scripts: `npm run build | test | lint | test:mongo` (Node >= 24)
+- Scripts: `npm run build | test | lint | test:integration` (Node >= 24)
