@@ -12,6 +12,7 @@ import {
   effectiveRoleKey,
 } from '../../domain/policies/access.policy';
 import {
+  assertAssignablePermissionKeys,
   assertRoleMutable,
   assertValidPermissionKeys,
   validateCreateRole,
@@ -97,7 +98,7 @@ export class AddRolePermissionsHandler {
     await this.guard.require(actor, 'roles:write');
     const role = await requireRole(this.roles, input.key);
     assertRoleMutable(role, 'editPermissions');
-    const keys = assertValidPermissionKeys(input.permissionKeys);
+    const keys = assertAssignablePermissionKeys(input.permissionKeys);
     const updated = await this.roles.addPermissions(role.key, keys);
     return view(updated ?? notFound(), this.userRoles);
   }

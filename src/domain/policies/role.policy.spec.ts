@@ -1,4 +1,5 @@
 import {
+  assertAssignablePermissionKeys,
   assertRoleMutable,
   assertValidPermissionKeys,
   assertValidRoleKey,
@@ -73,6 +74,18 @@ describe('validateCreateRole', () => {
     expect(() =>
       validateCreateRole({ key: 'qa', name: '  ' }, catalog),
     ).toThrow(expect.objectContaining({ code: 'INVALID_ROLE' }));
+  });
+  it('rejects admin-only activities:read-all on role creation and permission grant', () => {
+    expect(() =>
+      validateCreateRole({
+        key: 'ordinary-reviewer',
+        name: 'Ordinary Reviewer',
+        permissionKeys: ['activities:read-all'],
+      }),
+    ).toThrow(expect.objectContaining({ code: 'INVALID_PERMISSION' }));
+    expect(() =>
+      assertAssignablePermissionKeys(['activities:read-all']),
+    ).toThrow(expect.objectContaining({ code: 'INVALID_PERMISSION' }));
   });
 });
 

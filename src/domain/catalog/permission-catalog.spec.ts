@@ -43,3 +43,13 @@ describe('permission catalog', () => {
     );
   });
 });
+
+it('catalog grants global activity access only through the admin catalog policy', () => {
+  expect(CATALOG_KEYS).toContain('activities:read-all');
+  expect(
+    PERMISSION_CATALOG.find((p) => p.key === 'activities:read-all')
+      ?.description,
+  ).toBeTruthy();
+  for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
+    expect(role.permissionKeys).not.toContain('activities:read-all');
+});

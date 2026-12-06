@@ -1,4 +1,7 @@
-import { CATALOG_KEYS } from '../catalog/permission-catalog';
+import {
+  ADMIN_ONLY_PERMISSION_SET,
+  CATALOG_KEYS,
+} from '../catalog/permission-catalog';
 import { ADMIN_ROLE_KEY, DEFAULT_ROLE_KEY } from '../catalog/default-roles';
 import { DomainError } from '../errors/domain-error';
 import type { Role } from '../models/role';
@@ -19,7 +22,12 @@ export function resolveEffectiveAccess(
   role: Pick<Role, 'key' | 'name' | 'permissionKeys'>,
   catalog: readonly string[] = CATALOG_KEYS,
 ): EffectiveAccess {
-  const source = role.key === ADMIN_ROLE_KEY ? catalog : role.permissionKeys;
+  const source =
+    role.key === ADMIN_ROLE_KEY
+      ? catalog
+      : role.permissionKeys.filter(
+          (key) => !ADMIN_ONLY_PERMISSION_SET.has(key),
+        );
   return {
     userId,
     role: { key: role.key, name: role.name },

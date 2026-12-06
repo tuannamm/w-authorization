@@ -65,3 +65,23 @@ describe('assertNotLastAdmin', () => {
     expect(() => assertNotLastAdmin('member', 'admin', 0)).not.toThrow();
   });
 });
+
+it('admin automatically receives activities:read-all from the real catalog', () => {
+  expect(
+    resolveEffectiveAccess('admin', {
+      key: 'admin',
+      name: 'Admin',
+      permissionKeys: [],
+    }).permissions,
+  ).toContain('activities:read-all');
+});
+
+it('defensively drops activities:read-all from non-admin stored roles', () => {
+  expect(
+    resolveEffectiveAccess('ordinary-user', {
+      key: 'ordinary-reviewer',
+      name: 'Ordinary Reviewer',
+      permissionKeys: ['users:read', 'activities:read-all'],
+    }).permissions,
+  ).toEqual(['users:read']);
+});

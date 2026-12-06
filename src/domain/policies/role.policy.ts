@@ -1,4 +1,7 @@
-import { CATALOG_KEYS } from '../catalog/permission-catalog';
+import {
+  ADMIN_ONLY_PERMISSION_SET,
+  CATALOG_KEYS,
+} from '../catalog/permission-catalog';
 import { ADMIN_ROLE_KEY } from '../catalog/default-roles';
 import { DomainError } from '../errors/domain-error';
 import type { CreateRole, Role, RolePatch } from '../models/role';
@@ -53,6 +56,27 @@ export function assertValidPermissionKeys(
   return result;
 }
 
+/**
+ * Validates permission keys for assignment to non-admin roles: must exist in the
+ * catalog and must not be reserved exclusively for the built-in admin role.
+ */
+export function assertAssignablePermissionKeys(
+  keys: unknown,
+  catalog: readonly string[] = CATALOG_KEYS,
+  reserved: ReadonlySet<string> = ADMIN_ONLY_PERMISSION_SET,
+): string[] {
+  const valid = assertValidPermissionKeys(keys, catalog);
+  for (const key of valid) {
+    if (reserved.has(key)) {
+      throw new DomainError(
+        'INVALID_PERMISSION',
+        `Permission is reserved for the admin role: ${key}`,
+      );
+    }
+  }
+  return valid;
+}
+
 /** Like text() but a blank string is allowed and means "clear" (normalised to ''). */
 function optionalText(value: unknown, max: number): string {
   if (typeof value !== 'string' || value.length > max)
@@ -77,7 +101,7 @@ export function validateCreateRole(
   return {
     key: input.key,
     name: text(input.name, MAX_NAME, 'role name'),
-    permissionKeys: assertValidPermissionKeys(
+    permissionKeys: assertAssignablePermissionKeys(
       input.permissionKeys ?? [],
       catalog,
     ),
