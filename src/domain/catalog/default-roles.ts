@@ -39,6 +39,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'users:read',
       'roles:read',
       'permissions:read',
+      'approvals:decide',
       ...SENIOR_MANAGER_RESOURCE_KEYS,
     ],
   },
@@ -69,4 +70,5 @@ export const SEED_GRANTS: readonly SeedGrant[] = [
     roleKey: 'senior-manager',
     permissionKeys: SENIOR_MANAGER_RESOURCE_KEYS,
   },
+  { id: '2026-12-approval-decide', roleKey: 'senior-manager', permissionKeys: ['approvals:decide'] },
 ];

@@ -240,6 +240,7 @@ test('seed grant: existing role gets keys once, admin removal survives, concurre
     await Promise.all(Array.from({ length: 5 }, () => seeder().seed()));
     const keys = (await roles.findByKey('senior-manager')).permissionKeys;
     assert.deepEqual(keys.sort(), [
+      'approvals:decide',
       'projects:create',
       'projects:manage-all',
       'projects:read-all',
@@ -255,12 +256,22 @@ test('seed grant: existing role gets keys once, admin removal survives, concurre
       await seedGrants.record('2026-11-resource-permissions'),
       false,
     );
+    assert.equal(await seedGrants.isApplied('2026-12-approval-decide'), true);
+    assert.equal(await seedGrants.record('2026-12-approval-decide'), false);
 
-    await roles.removePermissions('senior-manager', ['projects:create']);
+    await roles.removePermissions('senior-manager', [
+      'projects:create',
+      'approvals:decide',
+    ]);
     await seeder().seed();
     assert.ok(
       !(await roles.findByKey('senior-manager')).permissionKeys.includes(
         'projects:create',
+      ),
+    );
+    assert.ok(
+      !(await roles.findByKey('senior-manager')).permissionKeys.includes(
+        'approvals:decide',
       ),
     );
 

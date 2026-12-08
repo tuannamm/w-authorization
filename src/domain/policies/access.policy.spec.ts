@@ -85,3 +85,32 @@ it('defensively drops activities:read-all from non-admin stored roles', () => {
     }).permissions,
   ).toEqual(['users:read']);
 });
+
+it('excludes approval decisions from admin even if stored on the role', () => {
+  const access = resolveEffectiveAccess('u', {
+    key: 'admin',
+    name: 'Admin',
+    permissionKeys: ['approvals:decide'],
+  });
+  expect(access.permissions).not.toContain('approvals:decide');
+  expect(access.permissions).toContain('approvals:read-all');
+});
+
+it('uses approval decisions granted to senior-manager or a custom role', () => {
+  for (const key of ['senior-manager', 'custom']) {
+    const access = resolveEffectiveAccess('u', {
+      key,
+      name: key,
+      permissionKeys: ['approvals:decide', 'approvals:read-all'],
+    });
+    expect(access.permissions).toContain('approvals:decide');
+    expect(access.permissions).not.toContain('approvals:read-all');
+  }
+  expect(
+    resolveEffectiveAccess('u', {
+      key: 'member',
+      name: 'Member',
+      permissionKeys: [],
+    }).permissions,
+  ).not.toContain('approvals:decide');
+});

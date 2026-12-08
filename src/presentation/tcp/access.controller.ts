@@ -11,7 +11,7 @@ import {
   ResolveAccessQuery,
 } from '../../application/queries/access.queries';
 import { audited } from './audit';
-import { ResolveAccessInput } from './dto/inputs';
+import { HasPermissionInput, ResolveAccessInput } from './dto/inputs';
 import { AuthorizationErrorFilter } from './filters/authorization-error.filter';
 @Controller()
 @UseFilters(AuthorizationErrorFilter)
@@ -35,5 +35,10 @@ export class AccessController {
   @MessagePattern('authorization.access.resolve')
   resolve(@Payload() input: ResolveAccessInput) {
     return this.queries.execute(new ResolveAccessQuery(input.id));
+  }
+  @MessagePattern('authorization.users.hasPermission')
+  async hasPermission(@Payload() input: HasPermissionInput): Promise<{ allowed: boolean }> {
+    const access = await this.queries.execute(new ResolveAccessQuery(input.userId));
+    return { allowed: access.permissions.includes(input.permission) };
   }
 }

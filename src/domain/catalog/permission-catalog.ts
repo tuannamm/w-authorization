@@ -5,6 +5,8 @@ import type { Permission } from '../models/permission';
  * checks it, so the catalog lives in code and is synced into the database at boot.
  */
 export const PERMISSION_CATALOG: readonly Permission[] = [
+  { key: 'approvals:decide', description: 'Decide approval requests' },
+  { key: 'approvals:read-all', description: 'View all approval requests' },
   {
     key: 'activities:read-all',
     description: 'View all activity, including undefined events',
@@ -44,8 +46,14 @@ export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(
 /** Permissions reserved exclusively for the built-in admin role. */
 export const ADMIN_ONLY_PERMISSIONS: readonly string[] = [
   'activities:read-all',
+  'approvals:read-all',
 ];
 
 export const ADMIN_ONLY_PERMISSION_SET: ReadonlySet<string> = new Set(
   ADMIN_ONLY_PERMISSIONS,
+);
+
+/** Permissions excluded from the admin role's automatic catalog grant. */
+export const NOT_GRANTED_TO_ADMIN_PERMISSION_SET: ReadonlySet<string> = new Set(
+  ['approvals:decide'],
 );

@@ -207,6 +207,36 @@ describe('role commands', () => {
   });
 
   describe('add / remove permissions', () => {
+    it('grants approval decisions to a custom role and rejects changes to admin', async () => {
+      const s = setup();
+      await s.create.execute(
+        new CreateRoleCommand({ key: 'reviewer', name: 'Reviewer' }, s.root),
+      );
+      await s.add.execute(
+        new AddRolePermissionsCommand(
+          { key: 'reviewer', permissionKeys: ['approvals:decide'] },
+          s.root,
+        ),
+      );
+      s.directory.add('reviewer-user');
+      await s.assign.execute(
+        new AssignUserRoleCommand(
+          { userId: 'reviewer-user', roleKey: 'reviewer' },
+          s.root,
+        ),
+      );
+      expect((await s.access.resolve('reviewer-user')).permissions).toContain(
+        'approvals:decide',
+      );
+      await expect(
+        s.add.execute(
+          new AddRolePermissionsCommand(
+            { key: 'admin', permissionKeys: ['approvals:decide'] },
+            s.root,
+          ),
+        ),
+      ).rejects.toThrow(code('SYSTEM_ROLE_PROTECTED'));
+    });
     it('is idempotent and works on default roles', async () => {
       const s = setup();
       const cmd = () =>

@@ -1,6 +1,7 @@
 import {
   ADMIN_ONLY_PERMISSION_SET,
   CATALOG_KEYS,
+  NOT_GRANTED_TO_ADMIN_PERMISSION_SET,
 } from '../catalog/permission-catalog';
 import { ADMIN_ROLE_KEY, DEFAULT_ROLE_KEY } from '../catalog/default-roles';
 import { DomainError } from '../errors/domain-error';
@@ -13,8 +14,8 @@ export function effectiveRoleKey(userRole: UserRole | null): string {
 }
 
 /**
- * Effective permissions for a user. admin gets the whole catalog (computed, so a
- * permission added later needs no data change); every other role uses its list.
+ * Effective permissions for a user. admin gets the catalog except explicit
+ * exclusions; every other role uses its list except admin-only permissions.
  * Output is de-duplicated and sorted so callers and caches see a stable value.
  */
 export function resolveEffectiveAccess(
@@ -24,7 +25,7 @@ export function resolveEffectiveAccess(
 ): EffectiveAccess {
   const source =
     role.key === ADMIN_ROLE_KEY
-      ? catalog
+      ? catalog.filter((key) => !NOT_GRANTED_TO_ADMIN_PERMISSION_SET.has(key))
       : role.permissionKeys.filter(
           (key) => !ADMIN_ONLY_PERMISSION_SET.has(key),
         );

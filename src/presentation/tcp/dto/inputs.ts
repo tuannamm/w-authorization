@@ -23,6 +23,10 @@ export class GetUserRoleInput {
 }
 export class GetUserAccessInput extends GetUserRoleInput {}
 export class ResolveAccessInput extends GetUserRoleInput {}
+export class HasPermissionInput {
+  @IsString() @IsNonBlank() @MaxLength(128) declare userId: string;
+  @IsString() @IsNonBlank() @MaxLength(100) declare permission: string;
+}
 export class AssignUserRoleInput extends GetUserRoleInput {
   @IsString() @IsNonBlank() @MaxLength(50) declare roleKey: string;
 }

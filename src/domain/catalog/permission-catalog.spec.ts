@@ -53,3 +53,11 @@ it('catalog grants global activity access only through the admin catalog policy'
   for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
     expect(role.permissionKeys).not.toContain('activities:read-all');
 });
+
+it('seeds approval decisions for senior managers and reserves read-all for admin', () => {
+  expect(CATALOG_KEYS).toEqual(expect.arrayContaining(['approvals:decide', 'approvals:read-all']));
+  expect(SEED_ROLES.find((r) => r.key === 'senior-manager')?.permissionKeys).toContain('approvals:decide');
+  expect(SEED_GRANTS.some((g) => g.roleKey === 'senior-manager' && g.permissionKeys.includes('approvals:decide'))).toBe(true);
+  for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
+    expect(role.permissionKeys).not.toContain('approvals:read-all');
+});

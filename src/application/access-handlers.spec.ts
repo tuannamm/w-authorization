@@ -137,6 +137,7 @@ describe('access queries', () => {
       new ResolveAccessQuery('bob'),
     );
     expect(permissions).toEqual([
+      'approvals:decide',
       'permissions:read',
       'projects:create',
       'projects:manage-all',

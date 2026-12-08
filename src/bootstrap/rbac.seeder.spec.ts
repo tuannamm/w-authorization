@@ -123,6 +123,7 @@ describe('RbacSeeder', () => {
         'roles:read',
         'permissions:read',
         ...grant.permissionKeys,
+        'approvals:decide',
       ]);
     });
 
@@ -141,7 +142,7 @@ describe('RbacSeeder', () => {
       const w = await legacy();
       const record = jest.spyOn(w.seedGrants, 'record');
       await Promise.all([seeder(w).seed(), seeder(w).seed(), seeder(w).seed()]);
-      expect(w.seedGrants.applied.size).toBe(1);
+      expect(w.seedGrants.applied.size).toBe(SEED_GRANTS.length);
       expect(record.mock.results.length).toBeGreaterThanOrEqual(1);
       expect(
         w.roles.roles.get('senior-manager')?.permissionKeys.sort(),
@@ -151,6 +152,7 @@ describe('RbacSeeder', () => {
           'roles:read',
           'permissions:read',
           ...grant.permissionKeys,
+          'approvals:decide',
         ].sort(),
       );
     });
