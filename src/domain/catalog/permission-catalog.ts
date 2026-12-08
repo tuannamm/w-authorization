@@ -33,10 +33,6 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   },
   { key: 'projects:delete', description: 'Delete archived projects' },
   { key: 'timesheets:read-all', description: 'View every timesheet' },
-  {
-    key: 'timesheets:approve',
-    description: 'Approve, reject and reopen timesheets of other users',
-  },
 ];
 
 export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(

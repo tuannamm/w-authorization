@@ -226,6 +226,37 @@ test('seeder: concurrent replicas converge; dead catalog keys are pruned from ro
   });
 });
 
+test('seeder: removes legacy timesheet approval from existing roles without replaying seed grants', async () => {
+  await withDatabase(async ({ roles, permissions, userRoles, seedGrants }) => {
+    const seeder = () => new RbacSeeder(permissions, roles, userRoles, seedGrants);
+    await seeder().seed();
+    await permissions.sync([
+      ...PERMISSION_CATALOG,
+      { key: 'timesheets:approve', description: 'Retired permission' },
+    ]);
+    await roles.addPermissions('senior-manager', ['timesheets:approve']);
+    await roles.removePermissions('senior-manager', ['projects:create']);
+    await roles.insert({
+      key: 'custom-reviewer',
+      name: 'Custom Reviewer',
+      kind: 'custom',
+      permissionKeys: ['timesheets:approve', 'users:read'],
+    });
+
+    await seeder().seed();
+    await seeder().seed();
+
+    assert.equal(await permissions.findByKey('timesheets:approve'), null);
+    for (const role of await roles.list())
+      assert.ok(!role.permissionKeys.includes('timesheets:approve'));
+    const senior = await roles.findByKey('senior-manager');
+    assert.ok(!senior.permissionKeys.includes('projects:create'));
+    assert.ok(senior.permissionKeys.includes('approvals:decide'));
+    assert.deepEqual((await roles.findByKey('custom-reviewer')).permissionKeys, ['users:read']);
+    assert.equal(await seedGrants.isApplied('2026-11-resource-permissions'), true);
+  });
+});
+
 test('seed grant: existing role gets keys once, admin removal survives, concurrent boot applies once', async () => {
   await withDatabase(async ({ roles, permissions, userRoles, seedGrants }) => {
     // senior-manager as it was before the resource permissions existed
@@ -244,7 +275,6 @@ test('seed grant: existing role gets keys once, admin removal survives, concurre
       'projects:create',
       'projects:manage-all',
       'projects:read-all',
-      'timesheets:approve',
       'timesheets:read-all',
       'users:read',
     ]);

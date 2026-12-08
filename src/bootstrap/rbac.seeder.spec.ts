@@ -74,6 +74,29 @@ describe('RbacSeeder', () => {
     expect(w.userRoles.assignments.get('kc-1')?.roleKey).toBe('admin');
   });
 
+  it('removes legacy timesheet approval from seeded and custom roles without replaying grants', async () => {
+    const w = empty();
+    await seeder(w).seed();
+    w.permissions.stored.push({ key: 'timesheets:approve', description: 'Retired permission' });
+    await w.roles.addPermissions('senior-manager', ['timesheets:approve']);
+    await w.roles.removePermissions('senior-manager', ['projects:create']);
+    await w.roles.insertIfMissing({
+      key: 'custom-reviewer',
+      name: 'Custom Reviewer',
+      kind: 'custom',
+      permissionKeys: ['timesheets:approve', 'users:read'],
+    });
+
+    await seeder(w).seed();
+    await seeder(w).seed();
+
+    expect(w.permissions.stored.map((permission) => permission.key)).not.toContain('timesheets:approve');
+    expect(w.roles.roles.get('senior-manager')?.permissionKeys).not.toContain('timesheets:approve');
+    expect(w.roles.roles.get('senior-manager')?.permissionKeys).not.toContain('projects:create');
+    expect(w.roles.roles.get('senior-manager')?.permissionKeys).toContain('approvals:decide');
+    expect(w.roles.roles.get('custom-reviewer')?.permissionKeys).toEqual(['users:read']);
+  });
+
   it('does not rewrite an existing admin assignment', async () => {
     const w = empty();
     await w.userRoles.assign('kc-1', 'admin', 'root');
@@ -168,7 +191,7 @@ describe('RbacSeeder', () => {
       await seeder(w).seed();
       expect(w.seedGrants.applied.has(grant.id)).toBe(true);
       const keys = w.roles.roles.get('senior-manager')?.permissionKeys ?? [];
-      expect(keys.filter((k) => k === 'timesheets:approve')).toHaveLength(1);
+      expect(keys.filter((k) => k === 'timesheets:read-all')).toHaveLength(1);
     });
 
     it('does not apply when applying itself fails, and retries next boot', async () => {
@@ -180,7 +203,7 @@ describe('RbacSeeder', () => {
       expect(w.seedGrants.applied.has(grant.id)).toBe(false);
       await seeder(w).seed();
       expect(w.roles.roles.get('senior-manager')?.permissionKeys).toContain(
-        'timesheets:approve',
+        'timesheets:read-all',
       );
     });
   });

@@ -143,7 +143,6 @@ describe('access queries', () => {
       'projects:manage-all',
       'projects:read-all',
       'roles:read',
-      'timesheets:approve',
       'timesheets:read-all',
       'users:read',
     ]);

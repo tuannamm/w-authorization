@@ -18,7 +18,6 @@ export const SENIOR_MANAGER_RESOURCE_KEYS: readonly string[] = [
   'projects:read-all',
   'projects:manage-all',
   'timesheets:read-all',
-  'timesheets:approve',
 ];
 
 export const SEED_ROLES: readonly SeedRole[] = [
