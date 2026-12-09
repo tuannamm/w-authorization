@@ -187,7 +187,20 @@ export class NestResolveAccessHandler
   }
 }
 
+@QueryHandler(AccessQueries.ListUsersByPermissionQuery)
+export class NestListUsersByPermissionHandler
+  extends AccessHandlers.ListUsersByPermissionHandler
+{
+  constructor(
+    @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
+    @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
+  ) {
+    super(roles, userRoles);
+  }
+}
+
 export const AuthorizationCqrsHandlers = [
+  NestListUsersByPermissionHandler,
   NestCreateRoleHandler,
   NestUpdateRoleHandler,
   NestDeleteRoleHandler,

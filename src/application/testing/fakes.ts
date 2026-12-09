@@ -90,6 +90,23 @@ export class FakeRoles implements RoleRepositoryPort {
 
 export class FakeUserRoles implements UserRoleRepositoryPort {
   readonly assignments = new Map<string, UserRole>();
+  async listUserIdsByRoles(roleKeys: string[], limit: number, cursor?: string) {
+    if (roleKeys.length === 0 || limit <= 0) return [];
+    const uniqueRoleKeys = new Set(roleKeys);
+    return [
+      ...new Set(
+        [...this.assignments.values()]
+          .filter(
+            (row) =>
+              uniqueRoleKeys.has(row.roleKey) &&
+              (cursor === undefined || row.userId > cursor),
+          )
+          .map((row) => row.userId),
+      ),
+    ]
+      .sort()
+      .slice(0, limit);
+  }
   async findByUserId(userId: string) {
     return this.assignments.get(userId) ?? null;
   }

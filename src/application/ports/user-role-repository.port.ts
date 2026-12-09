@@ -6,6 +6,12 @@ export interface UserRolePage {
 }
 
 export interface UserRoleRepositoryPort {
+  /** Stored assignments only, ascending userId with an exclusive userId cursor. */
+  listUserIdsByRoles(
+    roleKeys: string[],
+    limit: number,
+    cursor?: string,
+  ): Promise<string[]>;
   findByUserId(userId: string): Promise<UserRole | null>;
   /** Replaces the user's role (upsert on userId), so it is idempotent and race-safe. */
   assign(

@@ -29,6 +29,9 @@ async function wait(check, label) {
   try {
     const mongo = await startMongoReplicaSet({ image: 'mongo:8', label });
     ids.push(mongo.containerId);
+    // Keep isolated fixtures identifiable; the finally block always removes them.
+    const prefix = (process.env.TEST_CONTAINER_PREFIX || 'n1').trim();
+    docker(['rename', mongo.containerId, `${prefix}-authorization-${randomUUID().slice(0, 8)}`]);
     const uri = mongo.uri;
     Object.assign(env, { IDENTITY_TEST_MONGO_URI: uri, AUTHORIZATION_TEST_MONGO_URI: uri, W1_MONGO_URI: withDatabaseName(uri, 'resource_w1_test'), TIME_TRACKING_MONGO_URI: uri });
     if (mode === 'e2e') {

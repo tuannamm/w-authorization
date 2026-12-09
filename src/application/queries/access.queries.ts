@@ -13,3 +13,18 @@ export class GetMyAccessQuery {
 export class ResolveAccessQuery {
   constructor(readonly userId: string) {}
 }
+
+export interface ListUsersByPermissionInput {
+  permission: string;
+  limit?: number;
+  cursor?: string;
+}
+export interface ListUsersByPermissionResult {
+  userIds: string[];
+  nextCursor: string | null;
+  includesUnassignedDefaultMembers?: true;
+}
+/** Internal service RPC; no actor or gateway route. */
+export class ListUsersByPermissionQuery {
+  constructor(readonly input: ListUsersByPermissionInput) {}
+}

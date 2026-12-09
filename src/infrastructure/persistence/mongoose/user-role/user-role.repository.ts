@@ -16,6 +16,55 @@ export class UserRoleRepository
   implements UserRoleRepositoryPort
 {
   readonly entity = UserRolePersistenceEntity;
+  override async onModuleInit(): Promise<void> {
+    await super.onModuleInit();
+    await this.execute(() =>
+      this.model.collection.createIndex({ roleKey: 1, userId: 1 }),
+    );
+  }
+  async listUserIdsByRoles(
+    roleKeys: string[],
+    limit: number,
+    cursor?: string,
+  ): Promise<string[]> {
+    const uniqueRoleKeys = [...new Set(roleKeys)];
+    if (uniqueRoleKeys.length === 0 || limit <= 0) {
+      return [];
+    }
+    if (uniqueRoleKeys.length === 1) {
+      const rows = await this.execute(() =>
+        this.model
+          .find({
+            roleKey: uniqueRoleKeys[0],
+            ...(cursor === undefined ? {} : { userId: { $gt: cursor } }),
+          })
+          .select({ userId: 1, _id: 0 })
+          .sort({ userId: 1 })
+          .limit(limit)
+          .lean<{ userId: string }[]>()
+          .exec(),
+      );
+      return rows.map((row) => row.userId);
+    }
+    // Single $in aggregation grouped by userId so concurrent role reassignments
+    // across matching roles never emit duplicates or skew keyset page sizes.
+    const rows = await this.execute(() =>
+      this.model
+        .aggregate<{ _id: string }>([
+          {
+            $match: {
+              roleKey: { $in: uniqueRoleKeys },
+              ...(cursor === undefined ? {} : { userId: { $gt: cursor } }),
+            },
+          },
+          { $group: { _id: '$userId' } },
+          { $sort: { _id: 1 } },
+          { $limit: limit },
+        ])
+        .exec(),
+    );
+    return rows.map((row) => row._id);
+  }
   private toDomain(record: UserRoleRecord): UserRole {
     return {
       userId: record.userId,

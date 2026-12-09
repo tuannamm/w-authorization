@@ -8,10 +8,16 @@ import {
 import type { Actor } from '../../application/security/actor';
 import {
   GetMyAccessQuery,
+  ListUsersByPermissionQuery,
+  type ListUsersByPermissionResult,
   ResolveAccessQuery,
 } from '../../application/queries/access.queries';
 import { audited } from './audit';
-import { HasPermissionInput, ResolveAccessInput } from './dto/inputs';
+import {
+  HasPermissionInput,
+  ResolveAccessInput,
+  ListUsersByPermissionInput,
+} from './dto/inputs';
 import { AuthorizationErrorFilter } from './filters/authorization-error.filter';
 @Controller()
 @UseFilters(AuthorizationErrorFilter)
@@ -35,6 +41,20 @@ export class AccessController {
   @MessagePattern('authorization.access.resolve')
   resolve(@Payload() input: ResolveAccessInput) {
     return this.queries.execute(new ResolveAccessQuery(input.id));
+  }
+  /**
+   * Internal service RPC, with no gateway route. Returns stored assignments only,
+   * ordered by userId; cursor is the exclusive last userId from the previous page.
+   * Users without assignments inherit member permissions but are not returned.
+   * When member grants this permission, includesUnassignedDefaultMembers is true:
+   * explicitly assigned members are returned, but the list omits unassigned members.
+   * Does not consult Keycloak or filter locked/deleted accounts.
+   */
+  @MessagePattern('authorization.users.listByPermission')
+  listByPermission(
+    @Payload() input: ListUsersByPermissionInput,
+  ): Promise<ListUsersByPermissionResult> {
+    return this.queries.execute(new ListUsersByPermissionQuery(input));
   }
   @MessagePattern('authorization.users.hasPermission')
   async hasPermission(@Payload() input: HasPermissionInput): Promise<{ allowed: boolean }> {

@@ -2,6 +2,9 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsInt,
+  Min,
+  Max,
   IsString,
   MaxLength,
 } from 'class-validator';
@@ -69,3 +72,9 @@ export class AddRolePermissionsInput extends GetRoleInput {
   declare permissionKeys: string[];
 }
 export class RemoveRolePermissionsInput extends AddRolePermissionsInput {}
+
+export class ListUsersByPermissionInput {
+  @IsString() @IsNonBlank() declare permission: string;
+  @IsInt() @Min(1) @Max(500) limit = 200;
+  @OptionalField() @IsString() declare cursor?: string;
+}

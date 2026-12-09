@@ -16,6 +16,7 @@ import {
   GetUserAccessInput,
   GetUserRoleInput,
   HasPermissionInput,
+  ListUsersByPermissionInput,
   ListRoleUsersInput,
   RemoveRolePermissionsInput,
   ResolveAccessInput,
@@ -41,6 +42,7 @@ const EXPECTED_INPUT_HANDLERS: Record<string, new () => object> = {
   'authorization.users.assignRole': AssignUserRoleInput,
   'authorization.users.getAccess': GetUserAccessInput,
   'authorization.users.hasPermission': HasPermissionInput,
+  'authorization.users.listByPermission': ListUsersByPermissionInput,
 };
 
 const EXPECTED_NO_INPUT_PATTERNS = [
