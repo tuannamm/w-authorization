@@ -67,7 +67,7 @@
       },
       "test": {
         "dependsOn": [],
-        "cache": false
+        "cache": true
       },
       "test:integration": {
         "dependsOn": [],
