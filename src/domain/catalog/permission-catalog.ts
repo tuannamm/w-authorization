@@ -8,6 +8,10 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   { key: 'approvals:decide', description: 'Decide approval requests' },
   { key: 'approvals:read-all', description: 'View all approval requests' },
   {
+    key: 'activities:read',
+    description: 'View labelled system activity',
+  },
+  {
     key: 'activities:read-all',
     description: 'View all activity, including undefined events',
   },

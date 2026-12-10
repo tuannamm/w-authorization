@@ -66,24 +66,24 @@ describe('assertNotLastAdmin', () => {
   });
 });
 
-it('admin automatically receives activities:read-all from the real catalog', () => {
-  expect(
-    resolveEffectiveAccess('admin', {
-      key: 'admin',
-      name: 'Admin',
-      permissionKeys: [],
-    }).permissions,
-  ).toContain('activities:read-all');
+it('admin automatically receives activities:read and activities:read-all from the real catalog', () => {
+  const permissions = resolveEffectiveAccess('admin', {
+    key: 'admin',
+    name: 'Admin',
+    permissionKeys: [],
+  }).permissions;
+  expect(permissions).toContain('activities:read');
+  expect(permissions).toContain('activities:read-all');
 });
 
-it('defensively drops activities:read-all from non-admin stored roles', () => {
+it('retains activities:read and defensively drops activities:read-all from non-admin stored roles', () => {
   expect(
     resolveEffectiveAccess('ordinary-user', {
       key: 'ordinary-reviewer',
       name: 'Ordinary Reviewer',
-      permissionKeys: ['users:read', 'activities:read-all'],
+      permissionKeys: ['users:read', 'activities:read', 'activities:read-all'],
     }).permissions,
-  ).toEqual(['users:read']);
+  ).toEqual(['activities:read', 'users:read']);
 });
 
 it('excludes approval decisions from admin even if stored on the role', () => {

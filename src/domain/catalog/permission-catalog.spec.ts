@@ -1,5 +1,9 @@
 import { SEED_ROLES, SEED_GRANTS } from './default-roles';
-import { CATALOG_KEYS, PERMISSION_CATALOG } from './permission-catalog';
+import {
+  ADMIN_ONLY_PERMISSIONS,
+  CATALOG_KEYS,
+  PERMISSION_CATALOG,
+} from './permission-catalog';
 
 const RESOURCE_KEYS = [
   'projects:create',
@@ -49,6 +53,20 @@ describe('permission catalog', () => {
       [],
     );
   });
+});
+
+it('catalog includes activities:read as assignable and not seeded by default', () => {
+  expect(CATALOG_KEYS).toContain('activities:read');
+  expect(
+    PERMISSION_CATALOG.find((p) => p.key === 'activities:read')?.description,
+  ).toBeTruthy();
+  expect(ADMIN_ONLY_PERMISSIONS).not.toContain('activities:read');
+  for (const role of SEED_ROLES) {
+    expect(role.permissionKeys).not.toContain('activities:read');
+  }
+  for (const grant of SEED_GRANTS) {
+    expect(grant.permissionKeys).not.toContain('activities:read');
+  }
 });
 
 it('catalog grants global activity access only through the admin catalog policy', () => {

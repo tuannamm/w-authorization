@@ -87,6 +87,18 @@ describe('validateCreateRole', () => {
       assertAssignablePermissionKeys(['activities:read-all']),
     ).toThrow(expect.objectContaining({ code: 'INVALID_PERMISSION' }));
   });
+  it('accepts assignable activities:read on role creation and permission grant', () => {
+    expect(
+      validateCreateRole({
+        key: 'activity-reader',
+        name: 'Activity Reader',
+        permissionKeys: ['activities:read'],
+      }).permissionKeys,
+    ).toEqual(['activities:read']);
+    expect(assertAssignablePermissionKeys(['activities:read'])).toEqual([
+      'activities:read',
+    ]);
+  });
 });
 
 describe('validateRolePatch', () => {
