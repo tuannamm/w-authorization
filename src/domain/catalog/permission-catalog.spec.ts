@@ -2,6 +2,7 @@ import { SEED_ROLES, SEED_GRANTS } from './default-roles';
 import {
   ADMIN_ONLY_PERMISSIONS,
   CATALOG_KEYS,
+  NOT_GRANTED_TO_ADMIN_PERMISSION_SET,
   PERMISSION_CATALOG,
 } from './permission-catalog';
 
@@ -85,4 +86,12 @@ it('seeds approval decisions for senior managers and reserves read-all for admin
   expect(SEED_GRANTS.some((g) => g.roleKey === 'senior-manager' && g.permissionKeys.includes('approvals:decide'))).toBe(true);
   for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
     expect(role.permissionKeys).not.toContain('approvals:read-all');
+});
+
+it('reserves type management for the admin role', () => {
+  expect(CATALOG_KEYS).toContain('types:manage');
+  expect(ADMIN_ONLY_PERMISSIONS).toContain('types:manage');
+  expect(NOT_GRANTED_TO_ADMIN_PERMISSION_SET.has('types:manage')).toBe(false);
+  for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
+    expect(role.permissionKeys).not.toContain('types:manage');
 });

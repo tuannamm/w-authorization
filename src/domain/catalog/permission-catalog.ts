@@ -37,6 +37,10 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   },
   { key: 'projects:delete', description: 'Delete archived projects' },
   { key: 'timesheets:read-all', description: 'View every timesheet' },
+  {
+    key: 'types:manage',
+    description: 'Create, edit and deactivate project and task types',
+  },
 ];
 
 export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(
@@ -47,6 +51,7 @@ export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(
 export const ADMIN_ONLY_PERMISSIONS: readonly string[] = [
   'activities:read-all',
   'approvals:read-all',
+  'types:manage',
 ];
 
 export const ADMIN_ONLY_PERMISSION_SET: ReadonlySet<string> = new Set(
