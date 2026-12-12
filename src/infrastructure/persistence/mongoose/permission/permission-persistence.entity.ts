@@ -7,12 +7,11 @@ export interface PermissionRecord {
 
 @Entity({
   collection: 'permissions',
-  autoIndex: true,
   versionKey: false,
   bufferCommands: false,
 })
 export class PermissionPersistenceEntity implements PermissionRecord {
-  @Field({ type: String, required: true, unique: true })
+  @Field({ type: String, required: true })
   key!: string;
 
   @Field({ type: String, required: true })

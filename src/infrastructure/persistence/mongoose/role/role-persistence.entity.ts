@@ -12,13 +12,12 @@ export interface RoleRecord {
 
 @Entity({
   collection: 'roles',
-  autoIndex: true,
   timestamps: true,
   versionKey: false,
   bufferCommands: false,
 })
 export class RolePersistenceEntity implements RoleRecord {
-  @Field({ type: String, required: true, unique: true })
+  @Field({ type: String, required: true })
   key!: string;
 
   @Field({ type: String, required: true })

@@ -16,12 +16,6 @@ export class UserRoleRepository
   implements UserRoleRepositoryPort
 {
   readonly entity = UserRolePersistenceEntity;
-  override async onModuleInit(): Promise<void> {
-    await super.onModuleInit();
-    await this.execute(() =>
-      this.model.collection.createIndex({ roleKey: 1, userId: 1 }),
-    );
-  }
   async listUserIdsByRoles(
     roleKeys: string[],
     limit: number,

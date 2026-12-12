@@ -9,6 +9,8 @@ const {
   DatabaseModule,
   getDatabaseConnectionToken,
 } = require('@lib-infrastructure/database');
+const { createTestIndexes } = require('@lib-infrastructure/jest-preset/test-infra');
+const { AUTHORIZATION_TEST_INDEXES } = require('./index-specs.ts');
 const source = '../src/';
 const { RoleRepository } = require(
   `${source}infrastructure/persistence/mongoose/role/role.repository.ts`,
@@ -55,6 +57,10 @@ async function withDatabase(run) {
     abortOnError: false,
   });
   try {
+    await createTestIndexes(
+      app.get(getDatabaseConnectionToken()),
+      AUTHORIZATION_TEST_INDEXES,
+    );
     await run({
       roles: app.get(RoleRepository),
       permissions: app.get(PermissionRepository),

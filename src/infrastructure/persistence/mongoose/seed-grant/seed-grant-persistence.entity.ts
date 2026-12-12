@@ -7,7 +7,6 @@ export interface SeedGrantRecord {
 
 @Entity({
   collection: 'authorization_seed_grants',
-  autoIndex: true,
   versionKey: false,
   bufferCommands: false,
 })

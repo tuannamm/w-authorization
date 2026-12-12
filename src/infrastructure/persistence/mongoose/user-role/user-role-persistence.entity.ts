@@ -9,17 +9,15 @@ export interface UserRoleRecord {
 
 @Entity({
   collection: 'user_roles',
-  autoIndex: true,
   versionKey: false,
   bufferCommands: false,
 })
 export class UserRolePersistenceEntity implements UserRoleRecord {
-  // Unique: a user holds exactly one role, and assignment is an upsert on it.
-  @Field({ type: String, required: true, unique: true })
+  // A user holds exactly one role, and assignment is an upsert on it (unique index comes from index_configs).
+  @Field({ type: String, required: true })
   userId!: string;
 
-  // Indexed: counting and listing users by role must not scan the collection.
-  @Field({ type: String, required: true, index: true })
+  @Field({ type: String, required: true })
   roleKey!: string;
 
   @Field({ type: String, required: true })
