@@ -15,6 +15,7 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
     key: 'activities:read-all',
     description: 'View all activity, including undefined events',
   },
+  { key: 'dlq:manage', description: 'Manage dead-letter messages' },
   { key: 'users:read', description: 'View user accounts' },
   { key: 'users:write', description: 'Create, update and lock user accounts' },
   { key: 'roles:read', description: 'View roles and user roles' },
@@ -52,6 +53,7 @@ export const ADMIN_ONLY_PERMISSIONS: readonly string[] = [
   'activities:read-all',
   'approvals:read-all',
   'types:manage',
+  'dlq:manage',
 ];
 
 export const ADMIN_ONLY_PERMISSION_SET: ReadonlySet<string> = new Set(

@@ -95,3 +95,12 @@ it('reserves type management for the admin role', () => {
   for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
     expect(role.permissionKeys).not.toContain('types:manage');
 });
+
+
+it('reserves dead-letter management for the admin catalog policy', () => {
+  expect(CATALOG_KEYS).toContain('dlq:manage');
+  expect(ADMIN_ONLY_PERMISSIONS).toContain('dlq:manage');
+  expect(NOT_GRANTED_TO_ADMIN_PERMISSION_SET.has('dlq:manage')).toBe(false);
+  for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
+    expect(role.permissionKeys).not.toContain('dlq:manage');
+});
