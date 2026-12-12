@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MongoDBRepository } from '@lib-infrastructure/database';
 import type { PermissionRepositoryPort } from '../../../../application/ports/permission-repository.port';
 import type { Permission } from '../../../../domain/models/permission';
+import { retryDuplicateInTransaction } from '../persistence-guard';
 import {
   PermissionPersistenceEntity,
   type PermissionRecord,
@@ -30,19 +31,29 @@ export class PermissionRepository
     return this.execute(async () => {
       const stale = await this.model
         .find({ key: { $nin: keys } }, { key: 1 })
+        .session(this.currentSession() ?? null)
         .lean<{ key: string }[]>()
         .exec();
-      if (catalog.length)
-        await this.model.bulkWrite(
-          catalog.map((permission) => ({
-            updateOne: {
-              filter: { key: permission.key },
-              update: { $set: { description: permission.description } },
-              upsert: true,
-            },
-          })),
-        );
-      await this.model.deleteMany({ key: { $nin: keys } }).exec();
+      if (catalog.length) {
+        try {
+          await this.model.bulkWrite(
+            catalog.map((permission) => ({
+              updateOne: {
+                filter: { key: permission.key },
+                update: { $set: { description: permission.description } },
+                upsert: true,
+              },
+            })),
+            { session: this.currentSession() },
+          );
+        } catch (error) {
+          retryDuplicateInTransaction(error, !!this.currentSession());
+          throw error;
+        }
+      }
+      await this.model
+        .deleteMany({ key: { $nin: keys } }, { session: this.currentSession() })
+        .exec();
       return stale.map((record) => record.key);
     });
   }

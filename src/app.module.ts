@@ -2,6 +2,13 @@ import { Module } from '@nestjs/common';
 import { AuthorizationGatewayRpcModule } from './presentation/tcp/gateway-rpc.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
+import { RabbitMQModule } from '@lib-infrastructure/rabbitmq';
+import { EventPublishModule } from '@lib-infrastructure/events';
+import {
+  CatalogSyncedEvent,
+  RolesChangedEvent,
+  UserRolesChangedEvent,
+} from './infrastructure/events/authorization.events';
 import { HealthModule, ServiceDiscoveryModule } from '@lib-infrastructure/core';
 import {
   DatabaseModule,
@@ -16,6 +23,8 @@ import {
 import { AccessResolver } from './application/security/access-resolver';
 import { AuthorizationGuard } from './application/security/authorization.guard';
 import { RbacSeeder } from './bootstrap/rbac.seeder';
+import { AuthorizationEventPublisher } from './infrastructure/events/authorization-event.publisher';
+import { TransactionalRbacSeeder } from './bootstrap/transactional-rbac.seeder';
 import {
   PERMISSION_REPOSITORY,
   ROLE_REPOSITORY,
@@ -39,6 +48,21 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
     AuthorizationGatewayRpcModule,
     CqrsModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
+    RabbitMQModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        exchange: config.get<string>('RABBITMQ_EXCHANGE', 'pm.events'),
+      }),
+    }),
+    EventPublishModule.forRoot({
+      exchange: process.env.RABBITMQ_EXCHANGE?.trim() || 'pm.events',
+    }),
+    EventPublishModule.forFeature([
+      UserRolesChangedEvent,
+      RolesChangedEvent,
+      CatalogSyncedEvent,
+    ]),
     DatabaseModule,
     DatabaseModule.forFeature([
       PermissionRepository,
@@ -63,6 +87,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
     AccessController,
   ],
   providers: [
+    AuthorizationEventPublisher,
     { provide: PERMISSION_REPOSITORY, useExisting: PermissionRepository },
     { provide: ROLE_REPOSITORY, useExisting: RoleRepository },
     { provide: USER_ROLE_REPOSITORY, useExisting: UserRoleRepository },
@@ -88,7 +113,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
           access,
         ),
     },
-    RbacSeeder,
+    { provide: RbacSeeder, useClass: TransactionalRbacSeeder },
     ...AuthorizationCqrsHandlers,
   ],
 })

@@ -5,6 +5,7 @@ import type {
   UserRoleRepositoryPort,
 } from '../../../../application/ports/user-role-repository.port';
 import type { UserRole } from '../../../../domain/models/user-role';
+import { retryDuplicateInTransaction } from '../persistence-guard';
 import {
   UserRolePersistenceEntity,
   type UserRoleRecord,
@@ -85,16 +86,19 @@ export class UserRoleRepository
             upsert: true,
             returnDocument: 'after',
             runValidators: true,
+            session: this.currentSession(),
           })
           .lean<UserRoleRecord | null>()
           .exec();
       } catch (error) {
+        retryDuplicateInTransaction(error, !!this.currentSession());
         // Two first-time assignments racing on the unique index: the loser just updates.
         if ((error as { code?: number }).code !== 11000) throw error;
         return this.model
           .findOneAndUpdate(filter, update, {
             returnDocument: 'after',
             runValidators: true,
+            session: this.currentSession(),
           })
           .lean<UserRoleRecord | null>()
           .exec();

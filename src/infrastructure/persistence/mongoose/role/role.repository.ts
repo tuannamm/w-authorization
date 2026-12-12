@@ -9,7 +9,10 @@ import {
   RolePersistenceEntity,
   type RoleRecord,
 } from './role-persistence.entity';
-import { guardConflict } from '../persistence-guard';
+import {
+  guardConflict,
+  retryDuplicateInTransaction,
+} from '../persistence-guard';
 
 @Injectable()
 export class RoleRepository
@@ -43,11 +46,12 @@ export class RoleRepository
           .updateOne(
             { key: input.key },
             { $setOnInsert: input },
-            { upsert: true },
+            { upsert: true, session: this.currentSession() },
           )
           .exec();
         return result.upsertedCount === 1;
       } catch (error) {
+        retryDuplicateInTransaction(error, !!this.currentSession());
         // Another replica upserted the same key first: the role exists, which is the goal.
         if ((error as { code?: number }).code === 11000) return false;
         throw error;
@@ -73,6 +77,7 @@ export class RoleRepository
         .findOneAndUpdate({ key, kind: { $ne: 'system' } }, update, {
           returnDocument: 'after',
           runValidators: true,
+          session: this.currentSession(),
         })
         .lean<RoleRecord | null>()
         .exec(),
@@ -104,8 +109,14 @@ export class RoleRepository
   async delete(key: string): Promise<boolean> {
     return this.execute(
       async () =>
-        (await this.model.deleteOne({ key, kind: 'custom' }).exec())
-          .deletedCount === 1,
+        (
+          await this.model
+            .deleteOne(
+              { key, kind: 'custom' },
+              { session: this.currentSession() },
+            )
+            .exec()
+        ).deletedCount === 1,
     );
   }
   async pullPermissionsEverywhere(permissionKeys: string[]): Promise<void> {
@@ -115,6 +126,7 @@ export class RoleRepository
         .updateMany(
           { permissionKeys: { $in: permissionKeys } },
           { $pull: { permissionKeys: { $in: permissionKeys } } },
+          { session: this.currentSession() },
         )
         .exec();
     });

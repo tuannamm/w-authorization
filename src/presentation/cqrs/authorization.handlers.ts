@@ -1,6 +1,8 @@
 import { Inject } from '@nestjs/common';
 import { CommandHandler, QueryHandler } from '@nestjs/cqrs';
-import * as RoleCommandHandlers from '../../application/commands/role-command.handlers';
+import { UnitOfWork } from '@lib-infrastructure/database';
+import { AuthorizationEventPublisher } from '../../infrastructure/events/authorization-event.publisher';
+import * as RoleCommandHandlers from '../../application/commands/transactional-role.handlers';
 import * as RoleCommands from '../../application/commands/role.commands';
 import * as AccessHandlers from '../../application/queries/access-query.handlers';
 import * as AccessQueries from '../../application/queries/access.queries';
@@ -25,75 +27,87 @@ import {
 
 @CommandHandler(RoleCommands.CreateRoleCommand)
 export class NestCreateRoleHandler
-  extends RoleCommandHandlers.CreateRoleHandler
+  extends RoleCommandHandlers.TransactionalCreateRoleHandler
 {
   constructor(
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(roles, userRoles, guard);
+    super(roles, userRoles, guard, uow, events);
   }
 }
 @CommandHandler(RoleCommands.UpdateRoleCommand)
 export class NestUpdateRoleHandler
-  extends RoleCommandHandlers.UpdateRoleHandler
+  extends RoleCommandHandlers.TransactionalUpdateRoleHandler
 {
   constructor(
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(roles, userRoles, guard);
+    super(roles, userRoles, guard, uow, events);
   }
 }
 @CommandHandler(RoleCommands.DeleteRoleCommand)
 export class NestDeleteRoleHandler
-  extends RoleCommandHandlers.DeleteRoleHandler
+  extends RoleCommandHandlers.TransactionalDeleteRoleHandler
 {
   constructor(
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(roles, userRoles, guard);
+    super(roles, userRoles, guard, uow, events);
   }
 }
 @CommandHandler(RoleCommands.AddRolePermissionsCommand)
 export class NestAddRolePermissionsHandler
-  extends RoleCommandHandlers.AddRolePermissionsHandler
+  extends RoleCommandHandlers.TransactionalAddRolePermissionsHandler
 {
   constructor(
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(roles, userRoles, guard);
+    super(roles, userRoles, guard, uow, events);
   }
 }
 @CommandHandler(RoleCommands.RemoveRolePermissionsCommand)
 export class NestRemoveRolePermissionsHandler
-  extends RoleCommandHandlers.RemoveRolePermissionsHandler
+  extends RoleCommandHandlers.TransactionalRemoveRolePermissionsHandler
 {
   constructor(
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(roles, userRoles, guard);
+    super(roles, userRoles, guard, uow, events);
   }
 }
 @CommandHandler(RoleCommands.AssignUserRoleCommand)
 export class NestAssignUserRoleHandler
-  extends RoleCommandHandlers.AssignUserRoleHandler
+  extends RoleCommandHandlers.TransactionalAssignUserRoleHandler
 {
   constructor(
     @Inject(USER_DIRECTORY) directory: UserDirectoryPort,
     @Inject(ROLE_REPOSITORY) roles: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY) userRoles: UserRoleRepositoryPort,
     guard: AuthorizationGuard,
+    uow: UnitOfWork,
+    events: AuthorizationEventPublisher,
   ) {
-    super(directory, roles, userRoles, guard);
+    super(directory, roles, userRoles, guard, uow, events);
   }
 }
 

@@ -20,3 +20,17 @@ export async function guardConflict<T>(
     throw error;
   }
 }
+
+/** Duplicate-key races abort MongoDB transactions, so retry the whole transaction. */
+export function retryDuplicateInTransaction(
+  error: unknown,
+  inTransaction: boolean,
+): void {
+  if (inTransaction && (error as { code?: number })?.code === 11000) {
+    const retry = new Error('Concurrent write');
+    Object.defineProperty(retry, 'errorLabels', {
+      value: ['TransientTransactionError'],
+    });
+    throw retry;
+  }
+}
