@@ -17,6 +17,7 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   },
   { key: 'dlq:manage', description: 'Manage dead-letter messages' },
   { key: 'users:read', description: 'View user accounts' },
+  { key: 'users:reset-password', description: 'Reset user passwords' },
   { key: 'users:write', description: 'Create, update and lock user accounts' },
   { key: 'roles:read', description: 'View roles and user roles' },
   {
@@ -50,6 +51,7 @@ export const CATALOG_KEYS: readonly string[] = PERMISSION_CATALOG.map(
 
 /** Permissions reserved exclusively for the built-in admin role. */
 export const ADMIN_ONLY_PERMISSIONS: readonly string[] = [
+  'users:reset-password',
   'activities:read-all',
   'approvals:read-all',
   'types:manage',

@@ -104,3 +104,13 @@ it('reserves dead-letter management for the admin catalog policy', () => {
   for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
     expect(role.permissionKeys).not.toContain('dlq:manage');
 });
+
+it('reserves password reset for the admin catalog policy', () => {
+  expect(CATALOG_KEYS).toContain('users:reset-password');
+  expect(ADMIN_ONLY_PERMISSIONS).toContain('users:reset-password');
+  expect(NOT_GRANTED_TO_ADMIN_PERMISSION_SET.has('users:reset-password')).toBe(false);
+  for (const role of SEED_ROLES.filter((r) => r.key !== 'admin'))
+    expect(role.permissionKeys).not.toContain('users:reset-password');
+  for (const grant of SEED_GRANTS)
+    expect(grant.permissionKeys).not.toContain('users:reset-password');
+});
