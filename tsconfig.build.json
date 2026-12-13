@@ -7,10 +7,19 @@
   "exclude": ["node_modules", "test", "dist", "**/*spec.ts"],
   "references": [
     {
+      "path": "../lib-infrastructure/libs/observability/tsconfig.lib.json"
+    },
+    {
+      "path": "../lib-infrastructure/libs/rabbitmq/tsconfig.lib.json"
+    },
+    {
       "path": "../lib-infrastructure/libs/keycloak/tsconfig.lib.json"
     },
     {
       "path": "../lib-infrastructure/libs/gateway-rpc/tsconfig.lib.json"
+    },
+    {
+      "path": "../lib-infrastructure/libs/events/tsconfig.lib.json"
     },
     {
       "path": "../lib-infrastructure/libs/database/tsconfig.lib.json"
