@@ -72,6 +72,15 @@ export class UserRoleRepository
     const record = await this.findOne({ userId });
     return record ? this.toDomain(record) : null;
   }
+  async removeByUserId(userId: string): Promise<UserRole | null> {
+    const record = await this.execute(() =>
+      this.model
+        .findOneAndDelete({ userId }, { session: this.currentSession() })
+        .lean<UserRoleRecord | null>()
+        .exec(),
+    );
+    return record ? this.toDomain(record) : null;
+  }
   async assign(
     userId: string,
     roleKey: string,
@@ -106,6 +115,39 @@ export class UserRoleRepository
     });
     if (!record) throw new Error('Missing user role');
     return this.toDomain(record);
+  }
+  async assignIfMissing(
+    userId: string,
+    roleKey: string,
+    assignedBy: string,
+  ): Promise<boolean> {
+    return this.execute(async () => {
+      try {
+        const result = await this.model
+          .updateOne(
+            { userId },
+            {
+              $setOnInsert: {
+                userId,
+                roleKey,
+                assignedBy,
+                assignedAt: new Date(),
+              },
+            },
+            {
+              upsert: true,
+              session: this.currentSession(),
+              runValidators: true,
+            },
+          )
+          .exec();
+        return result.upsertedCount === 1;
+      } catch (error) {
+        retryDuplicateInTransaction(error, !!this.currentSession());
+        if ((error as { code?: number }).code === 11000) return false;
+        throw error;
+      }
+    });
   }
   countByRole(roleKey: string): Promise<number> {
     return this.count({ roleKey });

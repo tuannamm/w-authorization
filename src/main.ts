@@ -1,15 +1,25 @@
-import { onShutdown, shutdownTelemetry } from '@lib-infrastructure/observability/register';
+import {
+  onShutdown,
+  shutdownTelemetry,
+} from '@lib-infrastructure/observability/register';
 import { JsonLogger } from '@lib-infrastructure/observability';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { AppModule } from './app.module';
+import { startRabbitMQ } from '@lib-infrastructure/rabbitmq';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { abortOnError: false, logger: new JsonLogger() });
+  const app = await NestFactory.create(AppModule, {
+    abortOnError: false,
+    logger: new JsonLogger(),
+  });
   onShutdown(async () => {
-    try { await app.close(); }
-    finally { await shutdownTelemetry(); }
+    try {
+      await app.close();
+    } finally {
+      await shutdownTelemetry();
+    }
   });
   try {
     const config = app.get(ConfigService);
@@ -21,6 +31,7 @@ async function bootstrap() {
       },
     });
     await app.init();
+    await startRabbitMQ(app);
     await app.startAllMicroservices();
   } catch (error) {
     await app.close();

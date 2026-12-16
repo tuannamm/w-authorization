@@ -76,6 +76,23 @@ it('admin automatically receives activities:read and activities:read-all from th
   expect(permissions).toContain('activities:read-all');
 });
 
+it('grants workflow management only to admin', () => {
+  expect(
+    resolveEffectiveAccess('admin', {
+      key: 'admin',
+      name: 'Admin',
+      permissionKeys: [],
+    }).permissions,
+  ).toContain('workflows:manage');
+  expect(
+    resolveEffectiveAccess('user', {
+      key: 'custom',
+      name: 'Custom',
+      permissionKeys: ['workflows:manage'],
+    }).permissions,
+  ).not.toContain('workflows:manage');
+});
+
 it('retains activities:read and defensively drops activities:read-all from non-admin stored roles', () => {
   expect(
     resolveEffectiveAccess('ordinary-user', {

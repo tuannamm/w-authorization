@@ -13,6 +13,12 @@ export interface UserRoleRepositoryPort {
     cursor?: string,
   ): Promise<string[]>;
   findByUserId(userId: string): Promise<UserRole | null>;
+  removeByUserId(userId: string): Promise<UserRole | null>;
+  assignIfMissing(
+    userId: string,
+    roleKey: string,
+    assignedBy: string,
+  ): Promise<boolean>;
   /** Replaces the user's role (upsert on userId), so it is idempotent and race-safe. */
   assign(
     userId: string,

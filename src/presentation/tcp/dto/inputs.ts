@@ -30,6 +30,9 @@ export class HasPermissionInput {
   @IsString() @IsNonBlank() @MaxLength(128) declare userId: string;
   @IsString() @IsNonBlank() @MaxLength(100) declare permission: string;
 }
+export class CanRevokeRoleInput {
+  @IsString() @IsNonBlank() @MaxLength(128) declare userId: string;
+}
 export class AssignUserRoleInput extends GetUserRoleInput {
   @IsString() @IsNonBlank() @MaxLength(50) declare roleKey: string;
 }

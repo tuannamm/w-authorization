@@ -110,10 +110,20 @@ export class FakeUserRoles implements UserRoleRepositoryPort {
   async findByUserId(userId: string) {
     return this.assignments.get(userId) ?? null;
   }
+  async removeByUserId(userId: string) {
+    const record = this.assignments.get(userId) ?? null;
+    this.assignments.delete(userId);
+    return record;
+  }
   async assign(userId: string, roleKey: string, assignedBy: string) {
     const record = { userId, roleKey, assignedBy, assignedAt: NOW };
     this.assignments.set(userId, record);
     return record;
+  }
+  async assignIfMissing(userId: string, roleKey: string, assignedBy: string) {
+    if (this.assignments.has(userId)) return false;
+    await this.assign(userId, roleKey, assignedBy);
+    return true;
   }
   async countByRole(roleKey: string) {
     return [...this.assignments.values()].filter((a) => a.roleKey === roleKey)

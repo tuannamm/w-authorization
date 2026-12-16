@@ -1,9 +1,18 @@
+import { RestoreUserRoleController } from './presentation/commands/restore-user-role.controller';
+import { RestoreUserRoleResultEvent } from './infrastructure/events/restore-user-role-result.event';
+import { OperationReceiptsModule } from './infrastructure/operation-receipts';
 import { Module } from '@nestjs/common';
 import { AuthorizationGatewayRpcModule } from './presentation/tcp/gateway-rpc.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { RabbitMQModule } from '@lib-infrastructure/rabbitmq';
-import { EventPublishModule } from '@lib-infrastructure/events';
+import {
+  EventConsumeModule,
+  EventPublishModule,
+} from '@lib-infrastructure/events';
+import { RevokeUserRoleResultEvent } from './infrastructure/events/revoke-user-role-result.event';
+import { RevokeUserRoleController } from './presentation/commands/revoke-user-role.controller';
+import { CanRevokeRoleController } from './presentation/tcp/can-revoke-role.controller';
 import {
   CatalogSyncedEvent,
   RolesChangedEvent,
@@ -46,6 +55,7 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
 @Module({
   imports: [
     AuthorizationGatewayRpcModule,
+    OperationReceiptsModule,
     CqrsModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
     RabbitMQModule.forRootAsync({
@@ -60,9 +70,12 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
     }),
     EventPublishModule.forFeature([
       UserRolesChangedEvent,
+      RevokeUserRoleResultEvent,
+      RestoreUserRoleResultEvent,
       RolesChangedEvent,
       CatalogSyncedEvent,
     ]),
+    EventConsumeModule.forRoot(),
     DatabaseModule,
     DatabaseModule.forFeature([
       PermissionRepository,
@@ -85,6 +98,9 @@ import { UserRoleController } from './presentation/tcp/user-role.controller';
     RoleController,
     UserRoleController,
     AccessController,
+    RevokeUserRoleController,
+    RestoreUserRoleController,
+    CanRevokeRoleController,
   ],
   providers: [
     AuthorizationEventPublisher,

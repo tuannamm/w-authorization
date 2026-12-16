@@ -3,6 +3,7 @@ import {
   readPayloadParams,
 } from '@lib-infrastructure/gateway-rpc/worker';
 import { AccessController } from './access.controller';
+import { CanRevokeRoleController } from './can-revoke-role.controller';
 import { PermissionController } from './permission.controller';
 import { RoleController } from './role.controller';
 import { UserRoleController } from './user-role.controller';
@@ -16,6 +17,7 @@ import {
   GetUserAccessInput,
   GetUserRoleInput,
   HasPermissionInput,
+  CanRevokeRoleInput,
   ListUsersByPermissionInput,
   ListRoleUsersInput,
   RemoveRolePermissionsInput,
@@ -42,6 +44,7 @@ const EXPECTED_INPUT_HANDLERS: Record<string, new () => object> = {
   'authorization.users.assignRole': AssignUserRoleInput,
   'authorization.users.getAccess': GetUserAccessInput,
   'authorization.users.hasPermission': HasPermissionInput,
+  'authorization.users.canRevokeRole': CanRevokeRoleInput,
   'authorization.users.listByPermission': ListUsersByPermissionInput,
 };
 
@@ -54,16 +57,14 @@ const EXPECTED_NO_INPUT_PATTERNS = [
 it('covers every expected message handler against explicit per-pattern @Payload and no-input inventory', () => {
   const controllers = [
     AccessController,
+    CanRevokeRoleController,
     PermissionController,
     RoleController,
     UserRoleController,
   ];
   expect(findGatewayRpcIssues(controllers)).toEqual([]);
 
-  const discovered = new Map<
-    string,
-    ReturnType<typeof readPayloadParams>
-  >();
+  const discovered = new Map<string, ReturnType<typeof readPayloadParams>>();
   for (const controller of controllers) {
     const prototype = controller.prototype as unknown as Record<string, object>;
     for (const key of Object.getOwnPropertyNames(prototype)) {

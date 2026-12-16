@@ -10,7 +10,7 @@ const mode = process.argv[2];
 const env = { ...process.env };
 
 (async () => {
-  const services = mode === 'e2e' ? ['mongo', 'rabbitmq', 'keycloak'] : ['mongo'];
+  const services = mode === 'e2e' ? ['mongo', 'rabbitmq', 'keycloak'] : ['mongo', 'rabbitmq'];
   const infra = await acquireTestInfra({
     project: 'w-authorization',
     suite: mode || 'integration',
@@ -21,6 +21,7 @@ const env = { ...process.env };
     Object.assign(env, {
       IDENTITY_TEST_MONGO_URI: uri,
       AUTHORIZATION_TEST_MONGO_URI: uri,
+      AUTHORIZATION_TEST_RABBITMQ_URI: infra.rabbitmq.uri,
       W1_MONGO_URI: infra.mongo.databaseUri('w1'),
       TIME_TRACKING_MONGO_URI: uri,
     });
